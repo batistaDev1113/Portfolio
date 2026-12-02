@@ -9,6 +9,7 @@ import {
 } from '@openuidev/react-lang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { library } from '../lib/openui';
+import { CHAT_SUGGESTIONS } from '../lib/chatSuggestions';
 
 /**
  * Generative-UI resume assistant.
@@ -21,15 +22,7 @@ import { library } from '../lib/openui';
 
 const chatTransport = new DefaultChatTransport({ api: '/api/chat-openui' });
 
-const SUGGESTED = [
-  { label: 'Tech stack', prompt: 'What technologies does Yunior work with?' },
-  { label: 'Projects', prompt: 'Tell me about his projects.' },
-  { label: 'Experience', prompt: 'What is his work experience?' },
-  {
-    label: 'Hire him?',
-    prompt: 'Would you hire him as a senior frontend engineer?',
-  },
-];
+const SUGGESTED = CHAT_SUGGESTIONS;
 
 function describeError(error: Error): string {
   const msg = error.message || '';

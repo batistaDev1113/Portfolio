@@ -10,14 +10,12 @@ import {
 import type { ParseResult } from '@openuidev/lang-core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { library } from '../lib/openui';
+import {
+  CHAT_SUGGESTIONS,
+  CHATBOX_EXTRA_SUGGESTIONS,
+} from '../lib/chatSuggestions';
 
-const SUGGESTED = [
-  { label: 'Frameworks?', prompt: 'What frameworks does Yunior use most?' },
-  {
-    label: 'Kanban project↗',
-    prompt: 'Tell me about the Kanban board project',
-  },
-];
+const SUGGESTED = [...CHAT_SUGGESTIONS, ...CHATBOX_EXTRA_SUGGESTIONS];
 
 const EXAMPLE_PROMPT = "What's his experience with accessibility?";
 
