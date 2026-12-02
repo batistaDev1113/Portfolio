@@ -55,6 +55,47 @@ const nextConfig = {
             value: 'strict-origin-when-cross-origin',
           },
           {
+            // Deny every powerful browser feature this site never uses. A
+            // portfolio needs none of these, so an injected script gets no
+            // camera, microphone, location or payment access. `browsing-topics`
+            // is denied explicitly because it is enabled by default.
+            key: 'Permissions-Policy',
+            value: [
+              'accelerometer=()',
+              'ambient-light-sensor=()',
+              'autoplay=()',
+              'battery=()',
+              'browsing-topics=()',
+              'camera=()',
+              'display-capture=()',
+              'geolocation=()',
+              'gyroscope=()',
+              'hid=()',
+              'idle-detection=()',
+              'magnetometer=()',
+              'microphone=()',
+              'midi=()',
+              'payment=()',
+              'publickey-credentials-get=()',
+              'screen-wake-lock=()',
+              'serial=()',
+              'usb=()',
+              'xr-spatial-tracking=()',
+            ].join(', '),
+          },
+          {
+            // Cross-origin isolation. Both are safe here because nothing on
+            // this site loads images or fonts cross-origin without CORS (the
+            // Google fonts are served with it) and no page is designed to be
+            // embedded elsewhere.
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin',
+          },
+          {
+            key: 'Cross-Origin-Resource-Policy',
+            value: 'same-origin',
+          },
+          {
             key: 'X-XSS-Protection',
             value: '1; mode=block',
           },

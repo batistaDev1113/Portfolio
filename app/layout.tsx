@@ -1,6 +1,7 @@
 // Type: Layout
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import { FC, ReactNode } from 'react';
 import ResumeChatbot from '../components/ResumeChatbot';
@@ -61,7 +62,15 @@ export interface RootLayoutProps {
   children: ReactNode;
 }
 
-const RootLayout: FC<RootLayoutProps> = ({ children }) => {
+const RootLayout: FC<RootLayoutProps> = async ({ children }) => {
+  // The JSON-LD block below is the only inline script this site authors, so it
+  // is the only one that can carry a CSP nonce. Next's own inline bootstrap and
+  // RSC-payload scripts cannot be nonced, which is why script-src still allows
+  // 'unsafe-inline'. The nonce is defence in depth: it means this block keeps
+  // working if 'unsafe-inline' is ever dropped once Next supports nonced
+  // bootstrapping.
+  const jsonLdNonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html lang='en' suppressHydrationWarning>
       <head>
@@ -89,6 +98,7 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => {
         />
         <script
           type='application/ld+json'
+          nonce={jsonLdNonce}
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               '@context': 'https://schema.org',
