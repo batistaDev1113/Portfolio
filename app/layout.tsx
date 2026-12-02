@@ -31,6 +31,13 @@ export const metadata: MetadataProps = {
   alternates: {
     canonical: 'https://www.yuniorbatista.com',
   },
+  // app/icon.svg and app/favicon.ico are picked up automatically by the App
+  // Router file convention, which already emits their <link> tags. Only the
+  // Apple touch icon needs declaring here. app/favicon.ico is generated from
+  // app/icon.svg by scripts/build-favicon.cjs.
+  icons: {
+    apple: [{ url: '/apple-icon.png', sizes: '180x180' }],
+  },
   openGraph: {
     title: 'Yunior Batista — Senior Frontend Engineer',
     description:
