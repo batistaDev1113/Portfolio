@@ -1,4 +1,10 @@
-import { streamText, convertToModelMessages, type UIMessage } from 'ai';
+import {
+  streamText,
+  convertToModelMessages,
+  wrapLanguageModel,
+  type LanguageModelMiddleware,
+  type UIMessage,
+} from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateSystemPrompt, type LibrarySpec } from '@openuidev/lang-core';
 import librarySpec from '../../../lib/openui.spec.json';
@@ -10,19 +16,20 @@ export const maxDuration = 30;
 /**
  * Generative-UI chat endpoint.
  *
- * This runs BESIDE /api/chat, not instead of it. /api/chat keeps serving the
- * existing text chatbot; this route is the OpenUI surface. Nothing here
- * changes the working bot, so the two can be compared before either is
- * retired.
+ * Runs BESIDE /api/chat, not instead of it. /api/chat keeps serving the
+ * existing text chatbot; this route is the OpenUI surface.
  *
- * The model streams OpenUI Lang rather than prose, and the browser renders it
- * with the same library in lib/openui.tsx. Gateway validates the language
- * against the library spec in flight, which is why this route does not need
- * the parse-and-retry correction loop that /api/chat carries.
+ * It uses the SAME providers as /api/chat (Groq, then OpenRouter) rather than
+ * OpenUI Gateway. Gateway's free models still consume an API call from a plan,
+ * so an unfunded account is rejected even on a free model. The keys already
+ * configured for the chatbot work today, so this reuses them.
+ *
+ * Trade-off versus Gateway, stated plainly: Gateway corrects malformed OpenUI
+ * Lang while streaming. Calling the provider directly does not, so a broken
+ * program renders partially instead of being repaired. The renderer drops only
+ * the piece it cannot parse and renders the rest.
  */
 
-// Same best-effort per-instance limiter as /api/chat. Gateway bills per token,
-// so an unbounded endpoint is a cost risk even though it is not a quota risk.
 const MINUTE_WINDOW_MS = 60_000;
 const MAX_PER_MINUTE = 6;
 const DAY_WINDOW_MS = 24 * 60 * 60_000;
@@ -65,12 +72,282 @@ function checkRateLimit(ip: string): 'ok' | 'minute' | 'day' {
   return 'ok';
 }
 
+type ChatProvider = {
+  id: 'groq' | 'openrouter';
+  baseURL: string;
+  apiKey: string;
+  models: readonly string[];
+  quotaScope: 'account' | 'model';
+  extraHeaders?: Record<string, string>;
+};
+
+// Same model lists and ordering as /api/chat. Groq meters per model, so a 429
+// on one leaves the others usable; OpenRouter meters per account, so a 429
+// there means stop probing.
+const GROQ_MODELS = [
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
+  'allam-2-7b',
+] as const;
+
+const OPENROUTER_MODELS = [
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'google/gemma-4-31b-it:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3.5-lightning:free',
+] as const;
+
+function resolveProvider(): ChatProvider | null {
+  if (process.env.GROQ_API_KEY) {
+    return {
+      id: 'groq',
+      baseURL: 'https://api.groq.com/openai/v1',
+      apiKey: process.env.GROQ_API_KEY,
+      models: GROQ_MODELS,
+      quotaScope: 'model',
+    };
+  }
+  if (process.env.OPENROUTER_API_KEY) {
+    return {
+      id: 'openrouter',
+      baseURL: 'https://openrouter.ai/api/v1',
+      apiKey: process.env.OPENROUTER_API_KEY,
+      models: OPENROUTER_MODELS,
+      quotaScope: 'account',
+      extraHeaders: {
+        'HTTP-Referer': 'https://www.yuniorbatista.com',
+        'X-Title': 'Yunior Batista Portfolio',
+      },
+    };
+  }
+  return null;
+}
+
+type ModelSelection =
+  | { ok: true; model: string }
+  | { ok: false; reason: 'rate_limited' | 'unavailable' };
+
+const MODEL_CACHE_TTL_MS = 10 * 60_000;
+let modelCache: {
+  providerId: ChatProvider['id'];
+  model: string;
+  ts: number;
+} | null = null;
+
+/**
+ * Picks the first model that answers. OpenUI Lang is a structured output, so
+ * the strongest model in the list is preferred: the small backstop models are
+ * far more likely to emit a malformed program.
+ */
+async function selectModel(provider: ChatProvider): Promise<ModelSelection> {
+  if (
+    modelCache &&
+    modelCache.providerId === provider.id &&
+    Date.now() - modelCache.ts < MODEL_CACHE_TTL_MS
+  ) {
+    return { ok: true, model: modelCache.model };
+  }
+
+  let sawRateLimit = false;
+
+  for (const candidate of provider.models) {
+    try {
+      const probe = await fetch(`${provider.baseURL}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${provider.apiKey}`,
+          'Content-Type': 'application/json',
+          ...provider.extraHeaders,
+        },
+        body: JSON.stringify({
+          model: candidate,
+          messages: [{ role: 'user', content: 'ping' }],
+          max_tokens: 1,
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(4_000),
+      });
+
+      if (probe.ok) {
+        modelCache = {
+          providerId: provider.id,
+          model: candidate,
+          ts: Date.now(),
+        };
+        return { ok: true, model: candidate };
+      }
+
+      const body = await probe.text();
+
+      if (probe.status === 429 || probe.status === 413) {
+        sawRateLimit = true;
+        if (provider.quotaScope === 'account') break;
+        continue;
+      }
+
+      const isRetriable =
+        probe.status === 404 ||
+        probe.status === 400 ||
+        /unavailable for free|No endpoints|not a valid model/i.test(body);
+      if (!isRetriable) break;
+    } catch {
+      // Probe failed (timeout or network); try the next candidate.
+    }
+  }
+
+  return { ok: false, reason: sawRateLimit ? 'rate_limited' : 'unavailable' };
+}
+
+/**
+ * Strips inline chain-of-thought from the text stream.
+ *
+ * This matters more here than in /api/chat: OpenUI Lang is line-oriented, so a
+ * model that emits "Let me think..." before its program produces a program that
+ * fails to parse. The free models do this often.
+ */
+function stripInlineThinking(): LanguageModelMiddleware {
+  const THINK_START_MARKERS = [
+    ' thinking',
+    '<thinking>',
+    "Here's a thinking process",
+    'Here is a thinking process',
+    'My thinking process:',
+    'Thinking process:',
+    'Let me analyze',
+    'Let me think',
+    'Let me check',
+  ] as const;
+  const THINK_END_TAGS = ['</think>', '</thinking>'] as const;
+
+  return {
+    specificationVersion: 'v4',
+    wrapStream: async ({ doStream }) => {
+      const { stream, ...rest } = await doStream();
+      let suppress = false;
+      let buffer = '';
+      const markerMax = Math.max(...THINK_START_MARKERS.map((m) => m.length));
+      const endTagMax = Math.max(...THINK_END_TAGS.map((t) => t.length));
+
+      return {
+        stream: stream.pipeThrough(
+          new TransformStream({
+            transform: (chunk, controller) => {
+              if (chunk.type !== 'text-delta') {
+                // The text lifecycle has to be rewritten along with the deltas.
+                // Forwarding the model's own text-start (a different part id)
+                // while emitting deltas under our id makes the AI SDK reject
+                // every delta, which surfaces as an error event per chunk.
+                if (chunk.type === 'text-start' || chunk.type === 'text-end') {
+                  if (chunk.type === 'text-start' && !suppress) {
+                    controller.enqueue({
+                      type: 'text-start',
+                      id: 'openui-text',
+                    });
+                  }
+                  if (chunk.type === 'text-end' && !suppress) {
+                    const tail = buffer;
+                    buffer = '';
+                    if (tail.length > 0) {
+                      controller.enqueue({
+                        type: 'text-delta',
+                        id: 'openui-text',
+                        delta: tail,
+                      });
+                    }
+                    controller.enqueue({ type: 'text-end', id: 'openui-text' });
+                  }
+                  return;
+                }
+                controller.enqueue(chunk);
+                return;
+              }
+              buffer += chunk.delta;
+              while (buffer.length > 0) {
+                if (suppress) {
+                  const endIdx = THINK_END_TAGS.map((tag) =>
+                    buffer.indexOf(tag)
+                  ).reduce(
+                    (best, idx) =>
+                      best === -1 || (idx !== -1 && idx < best) ? idx : best,
+                    -1
+                  );
+                  if (endIdx !== -1) {
+                    const tagLen = THINK_END_TAGS.reduce(
+                      (min, tag) =>
+                        buffer.startsWith(tag, endIdx) && tag.length < min
+                          ? tag.length
+                          : min,
+                      Number.POSITIVE_INFINITY
+                    );
+                    buffer = buffer.slice(endIdx + tagLen);
+                    suppress = false;
+                    continue;
+                  }
+                  const keep = endTagMax - 1;
+                  if (buffer.length > keep) {
+                    buffer = buffer.slice(buffer.length - keep);
+                  }
+                  return;
+                }
+                const lower = buffer.toLowerCase();
+                let matched: string | undefined;
+                for (const marker of THINK_START_MARKERS) {
+                  if (lower.includes(marker.toLowerCase())) {
+                    matched = marker;
+                    break;
+                  }
+                }
+                if (matched !== undefined) {
+                  const idx = lower.indexOf(matched.toLowerCase());
+                  if (idx > 0) {
+                    controller.enqueue({
+                      type: 'text-delta',
+                      id: 'openui-text',
+                      delta: buffer.slice(0, idx),
+                    });
+                  }
+                  buffer = buffer.slice(idx + matched.length);
+                  suppress = true;
+                  continue;
+                }
+                const safeLen = Math.max(0, buffer.length - markerMax + 1);
+                if (safeLen > 0) {
+                  controller.enqueue({
+                    type: 'text-delta',
+                    id: 'openui-text',
+                    delta: buffer.slice(0, safeLen),
+                  });
+                  buffer = buffer.slice(safeLen);
+                }
+                return;
+              }
+            },
+            flush: (controller) => {
+              if (!suppress && buffer.length > 0) {
+                controller.enqueue({
+                  type: 'text-delta',
+                  id: 'openui-text',
+                  delta: buffer,
+                });
+                buffer = '';
+              }
+            },
+          })
+        ),
+        ...rest,
+      };
+    },
+  };
+}
+
 /**
  * The resume context in lib/resumeContext.ts is written for a prose bot: it
  * demands one-sentence answers with only the requested field. Those rules
- * directly contradict OpenUI Lang, which needs structured programs. Rather
- * than edit that file (it still serves /api/chat), the conflicting directives
- * are stripped here and the facts are kept.
+ * contradict OpenUI Lang, which needs structured programs. Rather than edit
+ * that file (it still serves /api/chat), the conflicting directives are
+ * stripped here and the facts are kept.
  */
 function buildInstructions(): string {
   const proseOnly = [
@@ -87,6 +364,7 @@ function buildInstructions(): string {
     '',
     'You are answering inside a generative UI surface, not a plain chat.',
     'Reply with an OpenUI Lang program rooted at Answer(...), never with prose or Markdown.',
+    'Do not explain your reasoning. Do not write any text before the program.',
     'Choose the smallest set of blocks that answers the question:',
     '- A direct factual question: one Paragraph.',
     '- A question about a technology: SkillCard, plus Paragraph if nuance is needed.',
@@ -115,10 +393,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const apiKey = process.env.THESYS_API_KEY;
-    if (!apiKey) {
-      // Deliberately explicit: this route is inert until the key exists, and a
-      // silent 500 would look like a bug in the renderer.
+    const provider = resolveProvider();
+    if (!provider) {
       return new Response(
         JSON.stringify({ error: 'Generative UI is not configured' }),
         { status: 503, headers: { 'Content-Type': 'application/json' } }
@@ -147,39 +423,53 @@ export async function POST(req: Request) {
       });
     }
 
-    const gateway = createOpenAI({
-      apiKey,
-      baseURL: 'https://api.thesys.dev/v1/embed',
+    const client = createOpenAI({
+      baseURL: provider.baseURL,
+      apiKey: provider.apiKey,
+      headers: provider.extraHeaders,
     });
-
-    // Configurable so switching models never needs a code change. Free models
-    // are listed at https://www.openui.com/cloud/gateway/models; they cost no
-    // tokens but still consume an API call from the plan, so an account with no
-    // credits or plan is rejected even on a free model.
-    const modelId = process.env.OPENUI_MODEL || 'google/gemini-4-neon';
 
     const modelMessages = await convertToModelMessages(messages);
 
-    // Only the current turn is sent, matching /api/chat's cross-talk defense:
-    // prior assistant turns are OpenUI Lang here, and replaying them invites
-    // the model to copy an earlier program verbatim instead of answering.
+    // Only the current turn is sent. Prior assistant turns are OpenUI Lang
+    // here, and replaying them invites the model to copy an earlier program
+    // verbatim instead of answering.
     const lastUserIndex = modelMessages.findLastIndex((m) => m.role === 'user');
     const currentTurn =
       lastUserIndex >= 0 ? modelMessages.slice(lastUserIndex) : modelMessages;
+    const trimmedMessages = currentTurn.filter((m) => m.role !== 'assistant');
+
+    const selection = await selectModel(provider);
+    if (!selection.ok) {
+      const isQuota = selection.reason === 'rate_limited';
+      return new Response(
+        JSON.stringify({
+          error: isQuota
+            ? 'Chat is at its daily capacity. Please try again tomorrow or email yuniorbatista1113@gmail.com'
+            : 'All chat models temporarily unavailable. Please email yuniorbatista1113@gmail.com',
+        }),
+        {
+          status: isQuota ? 429 : 503,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    }
 
     const result = streamText({
-      // .chat() targets the Chat Completions API; the callable provider form
-      // would use the Responses API, which Gateway does not serve here.
-      model: gateway.chat(modelId),
-      system: generateSystemPrompt({
-        cloud: true,
-        library: librarySpec as LibrarySpec,
-        instructions: buildInstructions(),
+      // .chat() targets Chat Completions; the callable provider form would use
+      // the Responses API, which these providers do not serve.
+      model: wrapLanguageModel({
+        model: client.chat(selection.model),
+        middleware: stripInlineThinking(),
       }),
-      messages: currentTurn,
+      system: generateSystemPrompt({
+        library: librarySpec as LibrarySpec,
+        promptOptions: { preamble: buildInstructions() },
+      }),
+      messages: trimmedMessages,
       temperature: 0.2,
       maxOutputTokens: 900,
-      maxRetries: 1,
+      maxRetries: 0,
       timeout: {
         totalMs: 25_000,
         firstChunkMs: 12_000,
@@ -191,18 +481,7 @@ export async function POST(req: Request) {
       onError: (error) => {
         // Provider errors can carry upstream URLs and quota detail; keep them
         // server-side and hand the client a stable message.
-        console.error('OpenUI stream error:', error);
-
-        // A billing failure is a configuration problem, not a transient fault.
-        // Saying so beats "try again" when retrying can never work.
-        const text = String(error);
-        if (
-          text.includes('insufficient_balance') ||
-          text.includes('needs credits') ||
-          text.includes('BYOK')
-        ) {
-          return 'Generative UI needs Gateway credits or a BYOK provider key. Add one at console.thesys.dev/billing.';
-        }
+        console.error(`OpenUI stream error [${selection.model}]:`, error);
         return 'The generative UI stream failed. Please try again.';
       },
     });
