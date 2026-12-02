@@ -544,8 +544,10 @@ export async function POST(req: Request) {
 
     return result.toUIMessageStreamResponse({
       onError: (error) => {
+        // Provider errors can carry upstream URLs, model ids and quota detail.
+        // Log them server-side and hand the client a stable message instead.
         console.error(`Stream error [${selectedModel}]:`, error);
-        return error instanceof Error ? error.message : String(error);
+        return 'The chat stream failed. Please try again.';
       },
     });
   } catch (error) {

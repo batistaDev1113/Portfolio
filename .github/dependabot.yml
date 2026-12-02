@@ -17,11 +17,13 @@ updates:
           - ">=7.0.0"
         update-types:
           - "version-update:semver-major"
-      # Development-only transitive dependency. Patched only in >=11.0.1, but every
-      # consumer (eslint, @eslint/config-array, typescript-eslint, glob,
-      # test-exclude) pins ^10.2.x, so no in-range fix exists. Alert #178 dismissed
-      # as tolerable risk; this only suppresses pointless update PRs, and lifts
-      # itself once a patched release is actually reachable.
+      # Development-only transitive dependency. Consumers (eslint,
+      # @eslint/config-array, typescript-eslint, glob, test-exclude) pin ^10.2.x,
+      # so no in-range fix exists upstream. Resolved locally instead via the
+      # `overrides` block in package.json, which forces minimatch 11.0.10 where
+      # it is reachable. This ignore only suppresses pointless update PRs for a
+      # transitive dep we now pin ourselves; it lifts once consumers widen their
+      # own ranges.
       - dependency-name: "minimatch"
         versions:
           - "<11.0.1"

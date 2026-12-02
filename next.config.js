@@ -61,7 +61,23 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https://vitals.vercel-insights.com https://vercel.live wss://ws-us3.pusher.com https://*.sentry.io; worker-src blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self';",
+              [
+                "default-src 'self'",
+                // 'unsafe-eval' is only needed by the dev server (HMR and source
+                // maps). The production client bundle contains no eval() or
+                // new Function(), so shipping it would only widen the XSS surface.
+                process.env.NODE_ENV === 'development'
+                  ? "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com"
+                  : "script-src 'self' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com",
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+                "font-src 'self' https://fonts.gstatic.com",
+                "img-src 'self' data: https: blob:",
+                "connect-src 'self' https://vitals.vercel-insights.com https://vercel.live wss://ws-us3.pusher.com https://*.sentry.io",
+                'worker-src blob:',
+                "frame-ancestors 'self'",
+                "base-uri 'self'",
+                "form-action 'self'",
+              ].join('; ') + ';',
           },
           {
             key: 'Link',
