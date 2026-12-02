@@ -1,26 +1,112 @@
 import { emailColors, emailGradients } from '../../../lib/colors';
 
+// Visitor input is interpolated into the notification email's HTML, so every
+// field is escaped before it is used. Without this, a submission containing
+// markup can inject content (links, tracking pixels, a rewritten reply button)
+// into a message that arrives from a trusted sender.
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
+// Strips CR/LF so a crafted value cannot add SMTP headers or break the
+// subject line.
+function singleLine(value: unknown): string {
+  return String(value ?? '')
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+}
+
+const MAX_NAME = 100;
+const MAX_EMAIL = 254;
+const MAX_MESSAGE = 5_000;
+const EMAIL_RE =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+
+// Same best-effort shape as the chat route: per-instance, resets on cold
+// start. Enough to stop a single caller from draining the Mailjet quota.
+const CONTACT_WINDOW_MS = 60 * 60_000;
+const CONTACT_MAX_PER_WINDOW = 5;
+const contactHits = new Map<string, { count: number; ts: number }>();
+
+function checkContactRateLimit(ip: string): boolean {
+  const now = Date.now();
+  if (contactHits.size > 5_000) {
+    for (const [key, hit] of contactHits) {
+      if (now - hit.ts > CONTACT_WINDOW_MS) contactHits.delete(key);
+    }
+  }
+  const hit = contactHits.get(ip);
+  if (!hit || now - hit.ts > CONTACT_WINDOW_MS) {
+    contactHits.set(ip, { count: 1, ts: now });
+    return true;
+  }
+  hit.count += 1;
+  return hit.count <= CONTACT_MAX_PER_WINDOW;
+}
+
 export const POST = async (req: Request) => {
   try {
+    const ip =
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    if (!checkContactRateLimit(ip)) {
+      return new Response(
+        JSON.stringify({
+          error: 'Too many messages. Please try again later.',
+        }),
+        { status: 429, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Check if Mailjet API keys are configured
     if (!process.env.MAILJET_API_KEY || !process.env.MAILJET_SECRET_KEY) {
       console.error('MAILJET_API_KEY or MAILJET_SECRET_KEY is not configured');
       return new Response(
         JSON.stringify({ error: 'Email service not configured' }),
-        { status: 500 }
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
     const body = await req.json();
-    console.log('Contact form submission:', body);
 
     // Validate required fields
     if (!body.full_name || !body.email || !body.textarea) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields' }),
-        { status: 400 }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
+    const fullName = singleLine(body.full_name).slice(0, MAX_NAME);
+    const email = singleLine(body.email).slice(0, MAX_EMAIL);
+    const message = String(body.textarea).slice(0, MAX_MESSAGE);
+
+    if (!fullName || !email || !message.trim()) {
+      return new Response(
+        JSON.stringify({ error: 'Missing required fields' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!EMAIL_RE.test(email)) {
+      return new Response(
+        JSON.stringify({ error: 'Please enter a valid email address' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Escaped copies for the HTML body; raw values are kept only for the
+    // plain-text part and the reply address.
+    const safeName = escapeHtml(fullName);
+    const safeEmail = escapeHtml(email);
+    const safeMessage = escapeHtml(message);
 
     const htmlContent = `
     <!DOCTYPE html>
@@ -66,7 +152,7 @@ export const POST = async (req: Request) => {
               </div>
               <div>
                 <p style="margin: 0 0 5px 0; color: ${emailColors.label}; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">From</p>
-                <p style="margin: 0; color: ${emailColors.heading}; font-size: 18px; font-weight: 600;">${body.full_name}</p>
+                <p style="margin: 0; color: ${emailColors.heading}; font-size: 18px; font-weight: 600;">${safeName}</p>
               </div>
             </div>
 
@@ -76,7 +162,7 @@ export const POST = async (req: Request) => {
               </div>
               <div>
                 <p style="margin: 0 0 5px 0; color: ${emailColors.label}; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Email</p>
-                <p style="margin: 0; color: ${emailColors.heading}; font-size: 18px; font-weight: 600;">${body.email}</p>
+                <p style="margin: 0; color: ${emailColors.heading}; font-size: 18px; font-weight: 600;">${safeEmail}</p>
               </div>
             </div>
           </div>
@@ -89,14 +175,14 @@ export const POST = async (req: Request) => {
             </h3>
             <div style="background: ${emailGradients.message}; padding: 25px; border-radius: 15px; border: 2px solid ${emailColors.messageBackgroundEnd}; position: relative;">
               <div style="position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px; background: ${emailGradients.brandAccentCorner}; border-radius: 15px; z-index: -1; opacity: 0.1;"></div>
-              <p style="color: ${emailColors.heading}; margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${body.textarea}</p>
+              <p style="color: ${emailColors.heading}; margin: 0; font-size: 16px; line-height: 1.6; white-space: pre-wrap;">${safeMessage}</p>
             </div>
           </div>
 
           <!-- Call to Action -->
           <div style="text-align: center; padding: 30px 0; border-top: 1px solid ${emailColors.messageBackgroundEnd};">
-            <a href="mailto:${body.email}" style="display: inline-block; background: ${emailGradients.brand}; color: white; text-decoration: none; padding: 15px 30px; border-radius: 50px; font-size: 16px; font-weight: 600; box-shadow: 0 10px 25px ${emailColors.ctaGlow}; transition: all 0.3s ease;">
-              📨 Reply to ${body.full_name}
+            <a href="mailto:${safeEmail}" style="display: inline-block; background: ${emailGradients.brand}; color: white; text-decoration: none; padding: 15px 30px; border-radius: 50px; font-size: 16px; font-weight: 600; box-shadow: 0 10px 25px ${emailColors.ctaGlow}; transition: all 0.3s ease;">
+              📨 Reply to ${safeName}
             </a>
           </div>
 
@@ -139,8 +225,8 @@ export const POST = async (req: Request) => {
               Name: 'Yunior Batista',
             },
           ],
-          Subject: `Portfolio Contact: Message from ${body.full_name}`,
-          TextPart: `New message from: ${body.full_name} (${body.email})\n\nMessage:\n${body.textarea}`,
+          Subject: `Portfolio Contact: Message from ${fullName}`,
+          TextPart: `New message from: ${fullName} (${email})\n\nMessage:\n${message}`,
           HTMLPart: htmlContent,
         },
       ],
@@ -158,12 +244,15 @@ export const POST = async (req: Request) => {
 
     if (!mailjetResponse.ok) {
       const errorData = await mailjetResponse.json();
-      console.error('Mailjet API error:', errorData);
+      console.error('Mailjet API error:', mailjetResponse.status, errorData);
       throw new Error(`Mailjet API error: ${mailjetResponse.status}`);
     }
 
     const result = await mailjetResponse.json();
-    console.log('Email sent successfully via Mailjet:', result);
+    console.log(
+      'Email sent successfully via Mailjet:',
+      result?.Messages?.[0]?.Status ?? 'unknown'
+    );
     return new Response(
       JSON.stringify({ message: 'Email sent successfully' }),
       {
@@ -171,20 +260,14 @@ export const POST = async (req: Request) => {
         headers: { 'Content-Type': 'application/json' },
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Contact form error:', error);
 
-    // More detailed error logging
-    if (error?.response) {
-      console.error('Mailjet API response:', error.response.body);
-    }
-
-    return new Response(
-      JSON.stringify({
-        error: 'Failed to send email',
-        details: error?.message || 'Unknown error',
-      }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    // Internal detail stays in the server log; the client gets a generic
+    // message so provider errors and stack details are not disclosed.
+    return new Response(JSON.stringify({ error: 'Failed to send email' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
 };
