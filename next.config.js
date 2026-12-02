@@ -96,17 +96,34 @@ const nextConfig = {
             value: 'same-origin',
           },
           {
+            // Every subresource this site loads is same-origin: scripts, images
+            // (via /_next/image), the stylesheet, and the self-hosted fonts.
+            // The only cross-origin references are plain links and JSON-LD
+            // URLs, which COEP does not govern. 'credentialless' rather than
+            // 'require-corp' so that if a third-party asset is ever added it
+            // loads without CORP instead of silently breaking.
+            key: 'Cross-Origin-Embedder-Policy',
+            value: 'credentialless',
+          },
+          {
             key: 'X-XSS-Protection',
             value: '1; mode=block',
           },
           {
+            // Set here rather than in proxy.ts on purpose. A nonce-based CSP
+            // requires every page to render dynamically, because a prerendered
+            // page is built before any request exists and therefore cannot
+            // carry a nonce. Verified in this repo: with a nonce in the header
+            // and a static '/', none of the 6 inline scripts received it, so
+            // dropping 'unsafe-inline' would block hydration entirely.
+            //
+            // 'unsafe-inline' is therefore required. 'unsafe-eval' is not: the
+            // production bundle contains no eval() or new Function(), so it is
+            // development-only.
             key: 'Content-Security-Policy',
             value:
               [
                 "default-src 'self'",
-                // 'unsafe-eval' is only needed by the dev server (HMR and source
-                // maps). The production client bundle contains no eval() or
-                // new Function(), so shipping it would only widen the XSS surface.
                 process.env.NODE_ENV === 'development'
                   ? "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com"
                   : "script-src 'self' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com",
