@@ -152,6 +152,12 @@ export async function POST(req: Request) {
       baseURL: 'https://api.thesys.dev/v1/embed',
     });
 
+    // Configurable so switching models never needs a code change. Free models
+    // are listed at https://www.openui.com/cloud/gateway/models; they cost no
+    // tokens but still consume an API call from the plan, so an account with no
+    // credits or plan is rejected even on a free model.
+    const modelId = process.env.OPENUI_MODEL || 'google/gemini-4-neon';
+
     const modelMessages = await convertToModelMessages(messages);
 
     // Only the current turn is sent, matching /api/chat's cross-talk defense:
@@ -164,7 +170,7 @@ export async function POST(req: Request) {
     const result = streamText({
       // .chat() targets the Chat Completions API; the callable provider form
       // would use the Responses API, which Gateway does not serve here.
-      model: gateway.chat('openai/gpt-5'),
+      model: gateway.chat(modelId),
       system: generateSystemPrompt({
         cloud: true,
         library: librarySpec as LibrarySpec,
@@ -186,6 +192,17 @@ export async function POST(req: Request) {
         // Provider errors can carry upstream URLs and quota detail; keep them
         // server-side and hand the client a stable message.
         console.error('OpenUI stream error:', error);
+
+        // A billing failure is a configuration problem, not a transient fault.
+        // Saying so beats "try again" when retrying can never work.
+        const text = String(error);
+        if (
+          text.includes('insufficient_balance') ||
+          text.includes('needs credits') ||
+          text.includes('BYOK')
+        ) {
+          return 'Generative UI needs Gateway credits or a BYOK provider key. Add one at console.thesys.dev/billing.';
+        }
         return 'The generative UI stream failed. Please try again.';
       },
     });
