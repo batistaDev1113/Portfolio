@@ -2,22 +2,27 @@
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
-import { useEffect, useRef, useState } from 'react';
+import {
+  Renderer,
+  BuiltinActionType,
+  type ActionEvent,
+} from '@openuidev/react-lang';
+import type { ParseResult } from '@openuidev/lang-core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { library } from '../lib/openui';
+import {
+  CHAT_SUGGESTIONS,
+  CHATBOX_EXTRA_SUGGESTIONS,
+} from '../lib/chatSuggestions';
 
-const SUGGESTED = [
-  { label: 'Frameworks?', prompt: 'What frameworks does Yunior use most?' },
-  {
-    label: 'Kanban project↗',
-    prompt: 'Tell me about the Kanban board project',
-  },
-];
+const SUGGESTED = [...CHAT_SUGGESTIONS, ...CHATBOX_EXTRA_SUGGESTIONS];
 
 const EXAMPLE_PROMPT = "What's his experience with accessibility?";
 
 const FALLBACK_ERROR =
   'Something went wrong. Please try again or email yuniorbatista1113@gmail.com';
 
-const chatTransport = new DefaultChatTransport({ api: '/api/chat' });
+const chatTransport = new DefaultChatTransport({ api: '/api/chat-openui' });
 
 /**
  * The route returns a specific reason (quota vs. unavailable) but the AI SDK
@@ -39,6 +44,47 @@ type ResumeChatbotDialogProps = {
   isOpen: boolean;
   onClose: () => void;
 };
+
+/**
+ * Assistant replies are OpenUI Lang, rendered as components. A model that
+ * ignores the instruction and answers in prose produces no root, so the raw
+ * text is shown instead of an empty bubble. That fallback is the difference
+ * between a degraded answer and a blank screen.
+ */
+function AssistantMessage({
+  text,
+  isStreaming,
+  onAction,
+}: {
+  text: string;
+  isStreaming: boolean;
+  onAction: (event: ActionEvent) => void;
+}) {
+  const [hasRoot, setHasRoot] = useState<boolean | null>(null);
+
+  const handleParseResult = useCallback((result: ParseResult | null) => {
+    setHasRoot(Boolean(result?.root));
+  }, []);
+
+  // Prose fallback: nothing parsed once the stream has finished.
+  if (!isStreaming && hasRoot === false) {
+    return (
+      <span className='text-[13px] leading-5 text-ink-700 dark:text-ink-200'>
+        {text}
+      </span>
+    );
+  }
+
+  return (
+    <Renderer
+      response={text}
+      library={library}
+      isStreaming={isStreaming}
+      onAction={onAction}
+      onParseResult={handleParseResult}
+    />
+  );
+}
 
 export default function ResumeChatbotDialog({
   isOpen,
@@ -76,16 +122,37 @@ export default function ResumeChatbotDialog({
     }
   }, [isOpen, messages, isLoading]);
 
+  const handleSend = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || isLoading) return;
+      sendMessage({ text: trimmed });
+      setInput('');
+    },
+    [isLoading, sendMessage]
+  );
+
+  /**
+   * Buttons and links inside generated UI do nothing without this. A click is
+   * sent back as a new user turn so the model can react to it.
+   */
+  const handleAction = useCallback(
+    (event: ActionEvent) => {
+      if (event.type === BuiltinActionType.ContinueConversation) {
+        handleSend(event.humanFriendlyMessage);
+      } else if (event.type === BuiltinActionType.OpenUrl) {
+        const url = String(event.params?.url ?? '');
+        if (url.startsWith('https://')) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      }
+    },
+    [handleSend]
+  );
+
   if (!isOpen) {
     return null;
   }
-
-  const handleSend = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || isLoading) return;
-    sendMessage({ text: trimmed });
-    setInput('');
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,40 +164,31 @@ export default function ResumeChatbotDialog({
       role='dialog'
       aria-label='Ask about Yunior chat'
       aria-modal='false'
-      className='fixed bottom-6 right-6 z-50 flex w-[320px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-ink-200 bg-light-surface shadow-2xl dark:border-border dark:bg-ink-800'
+      className='fixed bottom-6 right-6 z-50 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-ink-200 bg-light-surface shadow-2xl dark:border-border dark:bg-ink-800'
     >
-      {/* Header */}
-      <div className='flex items-center justify-between border-b border-ink-200 bg-light-surface px-4 py-3 dark:border-border dark:bg-ink-800'>
-        <div className='flex items-center gap-2'>
-          <span className='h-2 w-2 rounded-full bg-live' aria-hidden='true' />
-          <span className='text-sm font-medium text-ink-900 dark:text-ink-100'>
+      <div className='flex items-center justify-between border-b border-ink-200 px-4 py-3 dark:border-border'>
+        <div>
+          <p className='text-sm font-semibold text-ink-900 dark:text-white'>
             Ask about Yunior
-          </span>
+          </p>
+          <p className='text-[11px] text-ink-500 dark:text-ink-400'>
+            Answers render as live components
+          </p>
         </div>
         <button
           type='button'
           onClick={onClose}
           aria-label='Close chat'
-          className='cursor-pointer rounded p-1 text-ink-500 hover:bg-ink-100 dark:hover:bg-ink-700'
+          className='cursor-pointer rounded-lg px-2 py-1 text-ink-500 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-700'
         >
-          <svg
-            width='18'
-            height='18'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='2'
-            aria-hidden='true'
-          >
-            <path d='M18 6L6 18M6 6l12 12' />
-          </svg>
+          ✕
         </button>
       </div>
 
-      {/* Messages - max-height 220 per mockup, scroll */}
+      {/* Taller than the old 220px: generated cards need room to be readable. */}
       <div
         ref={scrollRef}
-        className='flex max-h-55 flex-col gap-3 overflow-y-auto p-4'
+        className='flex max-h-[60vh] min-h-55 flex-col gap-3 overflow-y-auto p-4'
       >
         {messages.length === 0 ? (
           <>
@@ -141,29 +199,36 @@ export default function ResumeChatbotDialog({
             <div className='max-w-[85%] self-end rounded-xl bg-primary-50 px-3 py-2 text-[13px] leading-5 text-primary-800 dark:bg-primary-900/30 dark:text-primary-200'>
               {EXAMPLE_PROMPT}
             </div>
-            <div className='max-w-[85%] self-start rounded-xl bg-ink-100 px-3 py-2 text-[13px] leading-5 text-ink-700 dark:bg-ink-700 dark:text-ink-200'>
-              Yunior builds WCAG-minded interfaces with semantic HTML and focus
-              management — his portfolio scores 100 on Lighthouse accessibility.
-            </div>
           </>
         ) : (
           messages.map((m) => (
             <div
               key={m.id}
-              className={`max-w-[85%] rounded-xl px-3 py-2 text-[13px] leading-5 ${
+              className={
                 m.role === 'user'
-                  ? 'self-end bg-primary-50 text-primary-800 dark:bg-primary-900/30 dark:text-primary-200'
-                  : 'self-start bg-ink-100 text-ink-700 dark:bg-ink-700 dark:text-ink-200'
-              }`}
+                  ? 'max-w-[85%] self-end rounded-xl bg-primary-50 px-3 py-2 text-[13px] leading-5 text-primary-800 dark:bg-primary-900/30 dark:text-primary-200'
+                  : 'w-full self-start'
+              }
             >
-              {m.parts.map((part, i) =>
-                part.type === 'text' ? <span key={i}>{part.text}</span> : null
-              )}
+              {m.parts.map((part, i) => {
+                if (part.type !== 'text') return null;
+                if (m.role === 'user') {
+                  return <span key={i}>{part.text}</span>;
+                }
+                return (
+                  <AssistantMessage
+                    key={i}
+                    text={part.text}
+                    isStreaming={isLoading}
+                    onAction={handleAction}
+                  />
+                );
+              })}
             </div>
           ))
         )}
         {isLoading && (
-          <div className='max-w-[85%] self-start rounded-xl bg-ink-100 px-3 py-2 text-[13px] text-ink-500 dark:bg-ink-700 dark:text-ink-300'>
+          <div className='max-w-[85%] self-start text-[13px] text-ink-500 dark:text-ink-300'>
             <span className='animate-pulse motion-reduce:animate-none'>
               Thinking…
             </span>
@@ -179,7 +244,6 @@ export default function ResumeChatbotDialog({
         )}
       </div>
 
-      {/* Suggested chips */}
       <div className='flex flex-wrap gap-1.5 border-t border-ink-200 px-3 py-2 dark:border-border'>
         {SUGGESTED.map((s) => (
           <button
@@ -194,39 +258,24 @@ export default function ResumeChatbotDialog({
         ))}
       </div>
 
-      {/* Input */}
       <form
         onSubmit={handleSubmit}
         className='flex items-center gap-2 border-t border-ink-200 p-3 dark:border-border'
       >
         <input
           ref={inputRef}
-          type='text'
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder='Ask a question'
-          aria-label='Ask a question about Yunior'
-          maxLength={500}
-          className='flex-1 rounded-full border border-ink-200 bg-white px-4 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-border dark:bg-ink-700 dark:text-ink-100'
-          disabled={isLoading}
+          placeholder='Ask a question…'
+          aria-label='Ask a question'
+          className='flex-1 rounded-lg border border-ink-200 bg-white px-3 py-2 text-[13px] text-ink-900 outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-400/20 dark:border-border dark:bg-surface dark:text-ink-100'
         />
         <button
           type='submit'
           disabled={isLoading || !input.trim()}
-          aria-label='Send message'
-          className='cursor-pointer rounded-full bg-primary-600 p-2 text-white transition-colors hover:bg-primary-700 disabled:opacity-50 dark:hover:bg-primary-500'
+          className='cursor-pointer rounded-lg bg-primary-600 px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-primary-500 disabled:cursor-not-allowed disabled:opacity-50'
         >
-          <svg
-            width='18'
-            height='18'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='2'
-            aria-hidden='true'
-          >
-            <path d='M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z' />
-          </svg>
+          Send
         </button>
       </form>
     </div>

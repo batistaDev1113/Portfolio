@@ -1,0 +1,270 @@
+{
+  "root": "Answer",
+  "components": {
+    "Answer": {
+      "signature": "Answer(children: (Paragraph | BulletList | SkillCard | ProjectCard | ExperienceItem | Metric | Callout)[])",
+      "description": "Root container for every reply. Wrap all other components in this."
+    },
+    "Paragraph": {
+      "signature": "Paragraph(text: string)",
+      "description": "A short prose answer. Use for direct questions that need one or two sentences and no structure."
+    },
+    "BulletList": {
+      "signature": "BulletList(items: string[])",
+      "description": "A list of short points. Use when the answer is naturally several items, such as highlights or responsibilities."
+    },
+    "SkillCard": {
+      "signature": "SkillCard(name: string, level: \"expert\" | \"strong\" | \"working\", note?: string)",
+      "description": "One technology or skill with how strongly it is evidenced. Use when the question is about a specific tool, language, or framework."
+    },
+    "ProjectCard": {
+      "signature": "ProjectCard(name: string, description: string, impact?: string, technologies?: string[], url?: string)",
+      "description": "One project from the portfolio, with its outcome. Use when the question is about a specific project or shipped work."
+    },
+    "ExperienceItem": {
+      "signature": "ExperienceItem(title: string, org: string, period: string, highlights?: string[])",
+      "description": "One role from the work history. Use when the question is about employment, seniority, or what he did at a company."
+    },
+    "Metric": {
+      "signature": "Metric(label: string, value: string, note?: string)",
+      "description": "A single measurable number worth calling out, such as a performance score or a percentage improvement."
+    },
+    "Callout": {
+      "signature": "Callout(tone: \"info\" | \"warning\", text: string)",
+      "description": "A highlighted note. Use for a caveat, a \"not listed on the resume\" answer, or a nudge to get in touch."
+    }
+  },
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "Answer": {
+        "$ref": "#/$defs/Answer"
+      },
+      "Paragraph": {
+        "$ref": "#/$defs/Paragraph"
+      },
+      "BulletList": {
+        "$ref": "#/$defs/BulletList"
+      },
+      "SkillCard": {
+        "$ref": "#/$defs/SkillCard"
+      },
+      "ProjectCard": {
+        "$ref": "#/$defs/ProjectCard"
+      },
+      "ExperienceItem": {
+        "$ref": "#/$defs/ExperienceItem"
+      },
+      "Metric": {
+        "$ref": "#/$defs/Metric"
+      },
+      "Callout": {
+        "$ref": "#/$defs/Callout"
+      }
+    },
+    "required": [
+      "Answer",
+      "Paragraph",
+      "BulletList",
+      "SkillCard",
+      "ProjectCard",
+      "ExperienceItem",
+      "Metric",
+      "Callout"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "Answer": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Paragraph"
+                },
+                {
+                  "$ref": "#/$defs/BulletList"
+                },
+                {
+                  "$ref": "#/$defs/SkillCard"
+                },
+                {
+                  "$ref": "#/$defs/ProjectCard"
+                },
+                {
+                  "$ref": "#/$defs/ExperienceItem"
+                },
+                {
+                  "$ref": "#/$defs/Metric"
+                },
+                {
+                  "$ref": "#/$defs/Callout"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "children"
+        ],
+        "additionalProperties": false,
+        "description": "Root container for every reply. Wrap all other components in this."
+      },
+      "Paragraph": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A short prose answer. Use for direct questions that need one or two sentences and no structure."
+      },
+      "BulletList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "A list of short points. Use when the answer is naturally several items, such as highlights or responsibilities."
+      },
+      "SkillCard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "expert",
+              "strong",
+              "working"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "level"
+        ],
+        "additionalProperties": false,
+        "description": "One technology or skill with how strongly it is evidenced. Use when the question is about a specific tool, language, or framework."
+      },
+      "ProjectCard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "impact": {
+            "type": "string"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "additionalProperties": false,
+        "description": "One project from the portfolio, with its outcome. Use when the question is about a specific project or shipped work."
+      },
+      "ExperienceItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "org": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "org",
+          "period"
+        ],
+        "additionalProperties": false,
+        "description": "One role from the work history. Use when the question is about employment, seniority, or what he did at a company."
+      },
+      "Metric": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false,
+        "description": "A single measurable number worth calling out, such as a performance score or a percentage improvement."
+      },
+      "Callout": {
+        "type": "object",
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tone",
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A highlighted note. Use for a caveat, a \"not listed on the resume\" answer, or a nudge to get in touch."
+      }
+    }
+  },
+  "id": "portfolio-resume"
+}

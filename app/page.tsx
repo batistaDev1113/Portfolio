@@ -25,8 +25,20 @@ export default function Home() {
       <div className='relative w-full'>
         <Navigation />
         {/* First viewport: hero pulled up so it sits behind the nav strip
-            (nav is transparent at the top and shares the hero surface) */}
-        <div className='relative w-full -mt-16 min-h-[calc(100vh+4rem)]'>
+            (nav is transparent at the top and shares the hero surface).
+
+            The pull must equal the nav's real height, not a rounded guess.
+            The nav is 67.25px from `sm` up (24px of py-3 plus 42.25px of
+            content, because the brand anchor is inline and adds 5.75px of
+            baseline space around its 36.5px span). Below `sm` the
+            "Senior Frontend Engineer" subtitle is hidden, so the nav drops to
+            65px. A single `-mt-16` (64px) matched neither, leaving a strip of
+            page background above the hero gradient that showed as a white
+            sliver in light mode.
+
+            If the nav's padding or brand size changes, re-measure and update
+            these two values. */}
+        <div className='relative w-full -mt-[65px] min-h-[calc(100vh+65px)] sm:-mt-[67.25px] sm:min-h-[calc(100vh+67.25px)]'>
           <div className='absolute inset-0 z-50'>
             <Hero />
           </div>
