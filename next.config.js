@@ -43,8 +43,11 @@ const nextConfig = {
             value: 'max-age=63072000; includeSubDomains; preload',
           },
           {
+            // Kept in sync with frame-ancestors 'none' in the CSP above.
+            // X-Frame-Options is still sent because older browsers do not
+            // implement frame-ancestors.
             key: 'X-Frame-Options',
-            value: 'SAMEORIGIN',
+            value: 'DENY',
           },
           {
             key: 'X-Content-Type-Options',
@@ -127,14 +130,27 @@ const nextConfig = {
                 process.env.NODE_ENV === 'development'
                   ? "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com"
                   : "script-src 'self' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com",
-                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-                "font-src 'self' https://fonts.gstatic.com",
+                // Fonts are self-hosted: layout.tsx uses next/font/google,
+                // which downloads and serves the files from this origin at
+                // build time. No request ever reaches fonts.googleapis.com or
+                // fonts.gstatic.com, so neither is allowlisted. Re-add them
+                // only if a raw <link> to Google Fonts is introduced.
+                "style-src 'self' 'unsafe-inline'",
+                "font-src 'self' data:",
                 "img-src 'self' data: https: blob:",
                 "connect-src 'self' https://vitals.vercel-insights.com https://vercel.live wss://ws-us3.pusher.com https://*.sentry.io",
                 'worker-src blob:',
-                "frame-ancestors 'self'",
+                // Nothing on this site is designed to be framed by another
+                // origin, and no page embeds one. 'none' is stricter than
+                // 'self' and matches X-Frame-Options: DENY below.
+                "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",
+                // object-src does not inherit 'none' from default-src 'self',
+                // so legacy plugin content (Flash, PDFs, applets) would
+                // otherwise be loadable from this origin.
+                "object-src 'none'",
+                'upgrade-insecure-requests',
               ].join('; ') + ';',
           },
           {

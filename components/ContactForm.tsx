@@ -7,6 +7,16 @@ import { FaRegPaperPlane } from 'react-icons/fa';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/yunior-profile/';
 const GITHUB_URL = 'https://github.com/batistaDev1113';
 
+// Must stay in sync with the bounds enforced in app/api/contact/route.ts.
+// The server rejects out-of-range input with a 400; these constants let the
+// form catch the same cases before a round trip and show the visitor which
+// field is wrong instead of surfacing a generic server error.
+const MIN_NAME = 2;
+const MAX_NAME = 100;
+const MAX_EMAIL = 254;
+const MIN_MESSAGE = 10;
+const MAX_MESSAGE = 5_000;
+
 const ContactForm = memo(() => {
   const [sending, setSending] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
@@ -31,6 +41,7 @@ const ContactForm = memo(() => {
   const validateEmail = (email: string): string | undefined => {
     const trimmed = email.trim();
     if (!trimmed) return 'Email is required';
+    if (trimmed.length > MAX_EMAIL) return 'Email address is too long';
     const emailRegex =
       /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9-]{1,58}[a-zA-Z0-9])$/;
     if (!emailRegex.test(trimmed)) return 'Please enter a valid email address';
@@ -38,14 +49,22 @@ const ContactForm = memo(() => {
   };
 
   const validateFullName = (name: string): string | undefined => {
-    if (!name.trim()) return 'Full name is required';
-    if (name.trim().length < 2) return 'Name must be at least 2 characters';
+    const trimmed = name.trim();
+    if (!trimmed) return 'Full name is required';
+    if (trimmed.length < MIN_NAME)
+      return `Name must be at least ${MIN_NAME} characters`;
+    if (trimmed.length > MAX_NAME)
+      return `Name cannot exceed ${MAX_NAME} characters`;
     return undefined;
   };
 
   const validateMessage = (msg: string): string | undefined => {
-    if (!msg.trim()) return 'Message is required';
-    if (msg.trim().length < 10) return 'Message must be at least 10 characters';
+    const trimmed = msg.trim();
+    if (!trimmed) return 'Message is required';
+    if (trimmed.length < MIN_MESSAGE)
+      return `Message must be at least ${MIN_MESSAGE} characters`;
+    if (trimmed.length > MAX_MESSAGE)
+      return `Message cannot exceed ${MAX_MESSAGE} characters`;
     return undefined;
   };
 
@@ -243,6 +262,7 @@ const ContactForm = memo(() => {
                       type='text'
                       id='FullName'
                       name='full_name'
+                      maxLength={MAX_NAME}
                       value={formData.fullName}
                       onChange={(e) =>
                         handleInputChange('fullName', e.target.value)
@@ -281,6 +301,7 @@ const ContactForm = memo(() => {
                       type='email'
                       id='Email'
                       name='email'
+                      maxLength={MAX_EMAIL}
                       value={formData.email}
                       onChange={(e) =>
                         handleInputChange('email', e.target.value)
@@ -317,6 +338,7 @@ const ContactForm = memo(() => {
                       id='Message'
                       name='textarea'
                       rows={5}
+                      maxLength={MAX_MESSAGE}
                       value={formData.message}
                       onChange={(e) =>
                         handleInputChange('message', e.target.value)

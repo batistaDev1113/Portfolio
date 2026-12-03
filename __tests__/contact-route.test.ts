@@ -36,11 +36,30 @@ afterAll(() => {
     process.env.MAILJET_SECRET_KEY = SAVED_SECRET_KEY;
 });
 
+// Each request gets its own x-forwarded-for value. The route rate-limits to 5
+// requests per IP per hour, and without a distinct IP every test after the
+// fifth would receive a 429 instead of the branch it is asserting on.
+let requestCounter = 0;
+const nextIp = (): string => `10.0.0.${++requestCounter}`;
+
 const buildRequest = (body: unknown): Request =>
   new Request('http://localhost:3000/api/contact', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-forwarded-for': nextIp(),
+    },
     body: JSON.stringify(body),
+  });
+
+const buildRawRequest = (rawBody: string): Request =>
+  new Request('http://localhost:3000/api/contact', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-forwarded-for': nextIp(),
+    },
+    body: rawBody,
   });
 
 interface ErrorBody {
@@ -62,4 +81,70 @@ describe('POST /api/contact \u2014 field validation', () => {
       expect(result).toEqual({ error: 'Missing required fields' });
     }
   );
+});
+
+/**
+ * A malformed body used to throw inside req.json(), fall through to the outer
+ * catch, and return 500 \u2014 reporting a client error as a server fault.
+ */
+describe('POST /api/contact \u2014 malformed body', () => {
+  test('returns 400, not 500, for unparseable JSON', async () => {
+    const response = await POST(buildRawRequest('{not json'));
+    expect(response.status).toBe(400);
+    const result = (await response.json()) as ErrorBody;
+    expect(result).toEqual({ error: 'Malformed request body' });
+  });
+
+  test('returns 400 for a JSON body that is not an object', async () => {
+    const response = await POST(buildRawRequest('"just a string"'));
+    expect(response.status).toBe(400);
+    const result = (await response.json()) as ErrorBody;
+    expect(result).toEqual({ error: 'Malformed request body' });
+  });
+});
+
+/**
+ * Out-of-range input is rejected with a specific 400 rather than being
+ * silently sliced to fit. Silent truncation returned 200 and dropped the
+ * visitor's text with no signal to them.
+ */
+describe('POST /api/contact \u2014 length bounds', () => {
+  const valid = {
+    full_name: 'Test User',
+    email: 'test@example.com',
+    textarea: 'hello there',
+  };
+
+  test.each([
+    {
+      label: 'name over 100 chars',
+      body: { ...valid, full_name: 'a'.repeat(101) },
+      error: 'Name cannot exceed 100 characters',
+    },
+    {
+      label: 'name under 2 chars',
+      body: { ...valid, full_name: 'a' },
+      error: 'Name must be at least 2 characters',
+    },
+    {
+      label: 'message over 5000 chars',
+      body: { ...valid, textarea: 'a'.repeat(5_001) },
+      error: 'Message cannot exceed 5000 characters',
+    },
+    {
+      label: 'message under 10 chars',
+      body: { ...valid, textarea: 'short' },
+      error: 'Message must be at least 10 characters',
+    },
+    {
+      label: 'invalid email',
+      body: { ...valid, email: 'not-an-email' },
+      error: 'Please enter a valid email address',
+    },
+  ])('returns 400 when $label', async ({ body, error }) => {
+    const response = await POST(buildRequest(body));
+    expect(response.status).toBe(400);
+    const result = (await response.json()) as ErrorBody;
+    expect(result).toEqual({ error });
+  });
 });
