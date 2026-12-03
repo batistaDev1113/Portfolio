@@ -25,10 +25,19 @@ function singleLine(value: unknown): string {
 }
 
 const MAX_NAME = 100;
+const MIN_NAME = 2;
 const MAX_EMAIL = 254;
 const MAX_MESSAGE = 5_000;
+const MIN_MESSAGE = 10;
 const EMAIL_RE =
   /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+
+function badRequest(error: string): Response {
+  return new Response(JSON.stringify({ error }), {
+    status: 400,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
 
 // Same best-effort shape as the chat route: per-instance, resets on cold
 // start. Enough to stop a single caller from draining the Mailjet quota.
@@ -74,32 +83,61 @@ export const POST = async (req: Request) => {
       );
     }
 
-    const body = await req.json();
-
-    // Validate required fields
-    if (!body.full_name || !body.email || !body.textarea) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+    // A malformed or non-object JSON body is a client error, not a server
+    // fault. Without this guard req.json() throws and the outer catch turns
+    // it into a 500, which misreports the failure and pollutes the logs.
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return badRequest('Malformed request body');
     }
 
-    const fullName = singleLine(body.full_name).slice(0, MAX_NAME);
-    const email = singleLine(body.email).slice(0, MAX_EMAIL);
-    const message = String(body.textarea).slice(0, MAX_MESSAGE);
+    if (typeof body !== 'object' || body === null) {
+      return badRequest('Malformed request body');
+    }
+
+    const fields = body as Record<string, unknown>;
+
+    // Validate required fields
+    if (!fields.full_name || !fields.email || !fields.textarea) {
+      return badRequest('Missing required fields');
+    }
+
+    const fullName = singleLine(fields.full_name);
+    const email = singleLine(fields.email);
+    const message = String(fields.textarea);
 
     if (!fullName || !email || !message.trim()) {
-      return new Response(
-        JSON.stringify({ error: 'Missing required fields' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+      return badRequest('Missing required fields');
+    }
+
+    // Length is rejected rather than silently sliced. Truncating a name or a
+    // message and returning 200 loses the visitor's text with no signal to
+    // them, and the client now enforces the same bounds so this branch is
+    // only reachable by a client that bypasses the form.
+    if (fullName.length > MAX_NAME) {
+      return badRequest(`Name cannot exceed ${MAX_NAME} characters`);
+    }
+
+    if (fullName.length < MIN_NAME) {
+      return badRequest(`Name must be at least ${MIN_NAME} characters`);
+    }
+
+    if (email.length > MAX_EMAIL) {
+      return badRequest('Email address is too long');
     }
 
     if (!EMAIL_RE.test(email)) {
-      return new Response(
-        JSON.stringify({ error: 'Please enter a valid email address' }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
-      );
+      return badRequest('Please enter a valid email address');
+    }
+
+    if (message.length > MAX_MESSAGE) {
+      return badRequest(`Message cannot exceed ${MAX_MESSAGE} characters`);
+    }
+
+    if (message.trim().length < MIN_MESSAGE) {
+      return badRequest(`Message must be at least ${MIN_MESSAGE} characters`);
     }
 
     // Escaped copies for the HTML body; raw values are kept only for the
