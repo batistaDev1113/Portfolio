@@ -1,6 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FaArrowLeft, FaFileDownload } from 'react-icons/fa';
 import ModeToggle from '../../components/ModeToggle';
+
+export const metadata: Metadata = {
+  title: 'Yunior Batista — Senior Software Engineer',
+};
 
 export default function ResumePage() {
   return (
@@ -37,21 +42,17 @@ export default function ResumePage() {
           <h1 className='text-4xl font-bold tracking-tight text-ink-900 dark:text-ink-100'>
             Yunior Batista
           </h1>
-          <p className='text-lg text-ink-700 dark:text-ink-300'>
-            Senior Frontend Engineer
+          <h2 className='text-xl font-semibold text-ink-700 dark:text-ink-300'>
+            Senior Software Engineer
+          </h2>
+          <p className='text-base text-ink-700 dark:text-ink-300'>
+            Software Architecture | Technical Leadership | Product Engineering
           </p>
           <p className='text-sm text-ink-700 dark:text-ink-300'>
             Kissimmee, FL | 407-785-5587 | yuniorbatista1113@gmail.com
           </p>
           <p className='text-sm text-ink-700 dark:text-ink-300'>
             linkedin.com/in/yunior-profile | yuniorbatista.com
-          </p>
-          <p className='text-base text-ink-700 dark:text-ink-300'>
-            Product-minded Software Engineer with 8+ years of experience
-            building scalable, accessible, user-centered web applications and
-            digital products. Expertise in frontend architecture, React,
-            Next.js, TypeScript, Angular, Vue, and component-based application
-            development.
           </p>
           <p className='text-sm text-ink-600 dark:text-ink-400'>
             Prefer a printable document? Use Download PDF above for the
@@ -64,9 +65,16 @@ export default function ResumePage() {
             Summary
           </h2>
           <p className='text-base leading-7 text-ink-700 dark:text-ink-300'>
-            Combines strong UX/UI judgment with technical leadership across
-            system design, reusable component systems, API integration, testing
-            strategy, performance, and reliable production delivery.
+            Senior Software Engineer with 8+ years of experience designing,
+            architecting, and delivering scalable, accessible, and
+            high-performance software applications. Experienced in technical
+            leadership, system design, enterprise application architecture,
+            design systems, and end-to-end product development. Strong expertise
+            in React, Next.js, TypeScript, Angular, and Vue.js, with expanding
+            capabilities in C#, .NET, and backend integration. Proven ability to
+            lead technical initiatives, improve engineering quality, translate
+            complex business requirements into reliable solutions, and deliver
+            measurable business outcomes.
           </p>
         </section>
 
@@ -74,32 +82,57 @@ export default function ResumePage() {
           <h2 className='text-2xl font-semibold text-ink-900 dark:text-ink-100'>
             Technical Skills
           </h2>
-          <div className='space-y-4 text-base text-ink-700 dark:text-ink-300'>
-            <p>
-              <span className='font-semibold'>Frontend:</span> React, Next.js,
-              Angular, Vue.js, Vuetify, TypeScript, JavaScript, HTML5, CSS/SCSS,
-              Tailwind CSS
-            </p>
-            <p>
-              <span className='font-semibold'>Architecture and UI:</span>{' '}
-              Frontend Architecture, Micro-Frontends, Component Libraries,
-              Design Systems, Responsive Design, Web Accessibility, Web
-              Performance, OpenLayers
-            </p>
-            <p>
-              <span className='font-semibold'>Quality and Delivery:</span> Jest,
-              React Testing Library, Unit Testing, Testing Strategy, Git,
-              GitHub, Code Review, Agile Development
-            </p>
-            <p>
-              <span className='font-semibold'>Backend and Integration:</span>{' '}
-              REST APIs, JSON, C#, .NET, Blazor Server
-            </p>
-            <p>
-              <span className='font-semibold'>Leadership:</span> Technical
-              Leadership, System Design, Stakeholder Collaboration, Requirements
-              Analysis, Technical Documentation
-            </p>
+          <div className='space-y-6 text-base text-ink-700 dark:text-ink-300'>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Languages</h3>
+              <p>TypeScript, JavaScript, C#, HTML5, CSS/SCSS</p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Frameworks &amp; Libraries</h3>
+              <p>
+                React, Next.js, Angular, Vue.js, .NET, Blazor Server, Vuetify,
+                Tailwind CSS
+              </p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Software Architecture</h3>
+              <p>
+                System Design, Micro-Frontends, Design Systems, Component
+                Architecture, Reusable Component Libraries
+              </p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>API &amp; Data Integration</h3>
+              <p>REST APIs, GraphQL, Apollo Client, JSON</p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>
+                Testing &amp; Engineering Quality
+              </h3>
+              <p>
+                Jest, React Testing Library, Unit Testing, E2E Testing, Code
+                Review, Automated Quality Gates
+              </p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Engineering &amp; Delivery</h3>
+              <p>
+                Git, GitHub, Agile Development, CI/CD, Technical Documentation
+              </p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Technical Leadership</h3>
+              <p>
+                Architecture Reviews, Technical Direction, Requirements
+                Analysis, Stakeholder Collaboration
+              </p>
+            </section>
+            <section className='space-y-1'>
+              <h3 className='font-semibold'>Additional Expertise</h3>
+              <p>
+                Web Performance, Accessibility, OpenLayers, Responsive Design
+              </p>
+            </section>
           </div>
         </section>
 
@@ -115,39 +148,55 @@ export default function ResumePage() {
             <p className='text-sm text-ink-600 dark:text-ink-400'>
               Remote | February 2024 - Present
             </p>
+            <p className='text-base leading-7 text-ink-700 dark:text-ink-300'>
+              Serve as Technical Lead and Software Engineer for secure,
+              mission-critical enterprise applications supporting complex
+              government workflows.
+            </p>
             <ul className='list-disc space-y-2 pl-6 text-base text-ink-700 dark:text-ink-300'>
               <li>
-                Build and maintain secure, scalable enterprise web applications
-                supporting mission-critical government workflows and strict
-                compliance requirements.
+                Lead technical direction for an Angular-based application,
+                owning frontend architecture, system design, implementation
+                strategies, and automated testing approaches.
               </li>
               <li>
-                Serve as Technical Lead for an Angular-based project, providing
-                technical direction across architecture, system design,
-                implementation strategy, and testing approach.
+                Drive engineering design reviews and architectural decisions,
+                translating complex stakeholder requirements into scalable,
+                secure, and maintainable technical solutions.
               </li>
               <li>
-                Define scalable frontend patterns and technical standards for
-                component architecture, API integration, maintainability,
-                security, quality, and long-term application evolution.
+                Architect and develop modular enterprise applications using
+                Angular, Vue.js, TypeScript, Vuetify, OpenLayers, and
+                micro-frontend architectures.
               </li>
               <li>
-                Develop modular frontend capabilities using Vue.js, Vuetify,
-                OpenLayers, SCSS/CSS, and micro-frontend architecture.
+                Establish reusable component systems, shared architectural
+                patterns, and development standards to improve scalability, UI
+                consistency, and long-term maintainability.
               </li>
               <li>
-                Design and maintain reusable UI components, responsive
-                experiences, and interactive geospatial map-based features.
+                Drive engineering quality through code reviews, automated
+                testing, standardized development workflows, and architectural
+                best practices.
               </li>
               <li>
-                Collaborate with stakeholders, product, QA, and engineering
-                teams to translate complex requirements into technical designs,
-                implementation plans, and reliable releases.
+                Design and implement complex interactive geospatial
+                capabilities, responsive interfaces, and reusable UI solutions.
               </li>
               <li>
-                Expand end-to-end delivery ownership through C# and Blazor
-                Server development, integrating component-based UI solutions
-                with backend services.
+                Collaborate with product managers, designers, engineers, QA
+                teams, and stakeholders to align technical solutions with
+                business objectives and compliance requirements.
+              </li>
+              <li>
+                Expand end-to-end engineering capabilities through C#, .NET, and
+                Blazor Server development, including backend service
+                integration.
+              </li>
+              <li>
+                Leverage approved AI-assisted engineering workflows to improve
+                productivity while maintaining security, automated quality
+                controls, and engineering oversight.
               </li>
             </ul>
           </section>
@@ -157,28 +206,41 @@ export default function ResumePage() {
               Airship - Software Engineer
             </h3>
             <p className='text-sm text-ink-600 dark:text-ink-400'>
-              Remote | January 2022 - November 2022
+              Remote | January 2022 - November 2023
             </p>
             <ul className='list-disc space-y-2 pl-6 text-base text-ink-700 dark:text-ink-300'>
               <li>
-                Developed and maintained 5+ responsive web applications using
-                React, Next.js, TypeScript, JavaScript, HTML, CSS, and Tailwind
-                CSS.
+                Developed and maintained 5+ production web applications using
+                React, Next.js, TypeScript, JavaScript, and Tailwind CSS,
+                delivering scalable, accessible, and performant user
+                experiences.
               </li>
               <li>
-                Built reusable UI components and applied responsive design,
-                accessibility, performance, and maintainability best practices
-                across customer-facing applications.
+                Built reusable component architectures and implemented frontend
+                best practices to improve maintainability, consistency, and
+                development efficiency.
               </li>
               <li>
-                Implemented unit and component tests with Jest and React Testing
-                Library, helping achieve approximately 90% code coverage and
-                contributing to a 50% reduction in reported defects.
+                Implemented API integrations using REST, GraphQL, and Apollo
+                Client to support dynamic, data-driven product functionality.
               </li>
               <li>
-                Collaborated with developers, designers, and product managers in
-                Agile teams to translate requirements into high-quality features
-                and deliver under tight timelines.
+                Developed customer-facing features, including authentication and
+                payment-processing workflows.
+              </li>
+              <li>
+                Established automated unit and component testing using Jest and
+                React Testing Library, helping achieve approximately 90% code
+                coverage and reduce reported defects by 50%.
+              </li>
+              <li>
+                Collaborated with product managers, designers, and engineers to
+                translate business requirements into reliable, production-ready
+                features.
+              </li>
+              <li>
+                Contributed to engineering quality through code reviews,
+                Git-based workflows, and shared development standards.
               </li>
             </ul>
           </section>
@@ -197,20 +259,25 @@ export default function ResumePage() {
                 SCSS.
               </li>
               <li>
-                Partnered with design and engineering teams to improve UI
+                Partnered with designers and engineering teams to improve UI
                 consistency, usability, and adoption of shared interface
                 patterns across applications.
               </li>
               <li>
                 Expanded the design system with new components, documentation,
                 and frontend best practices, helping reduce design
-                inconsistencies by 20%.
+                inconsistencies by 20% and improve the overall user experience.
               </li>
               <li>
                 Improved component quality and performance through refactoring,
                 reusable patterns, and maintainable styling practices,
-                contributing to a 17% improvement in internal quality and
+                contributing to a 17% improvement in code quality and
                 performance metrics.
+              </li>
+              <li>
+                Supported scalable frontend delivery by establishing consistent
+                component APIs, state-management patterns, and styling
+                standards.
               </li>
             </ul>
           </section>
@@ -226,7 +293,7 @@ export default function ResumePage() {
               <li>
                 Developed and executed A/B tests using JavaScript, jQuery, and
                 Adobe Target, contributing to a 20% increase in revenue through
-                conversion optimization.
+                data-informed experimentation and conversion optimization.
               </li>
               <li>
                 Applied modern JavaScript practices and TypeScript typing to
@@ -238,6 +305,11 @@ export default function ResumePage() {
                 experience and brand consistency, contributing to a 10% increase
                 in client visits.
               </li>
+              <li>
+                Supported analytics implementation, test measurement, and
+                unit-testing efforts with Jest to help validate releases and
+                inform product decisions.
+              </li>
             </ul>
           </section>
 
@@ -246,7 +318,7 @@ export default function ResumePage() {
               Visit Orlando - Frontend Developer
             </h3>
             <p className='text-sm text-ink-600 dark:text-ink-400'>
-              Orlando, FL | January 2018 - April 2020
+              Orlando, FL | January 2018 - April 2019
             </p>
             <ul className='list-disc space-y-2 pl-6 text-base text-ink-700 dark:text-ink-300'>
               <li>
@@ -255,14 +327,19 @@ export default function ResumePage() {
                 and supporting faster delivery cycles.
               </li>
               <li>
-                Enhanced CMS-driven web pages with responsive UI improvements,
+                Enhanced website pages with responsive UI improvements,
                 purposeful animations, and SEO best practices, contributing to a
                 30% increase in site visits.
               </li>
               <li>
-                Collaborated with cross-functional teams to troubleshoot issues,
-                improve cross-browser compatibility, and contribute to an 8%
-                reduction in reported defects.
+                Collaborated with cross-functional team members to troubleshoot
+                issues, improve cross-browser compatibility, and contribute to
+                an 8% reduction in reported defects.
+              </li>
+              <li>
+                Maintained and enhanced CMS-driven web experiences while
+                ensuring consistency, usability, and reliable behavior across
+                browsers and devices.
               </li>
             </ul>
           </section>
