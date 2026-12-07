@@ -13,6 +13,8 @@
       "Playwright",
       "Jest",
       "Mailjet",
+      "Upstash Redis",
+      "Zod",
       "Vercel"
     ],
     "imageUrl": "/projects/portfolio-project-dark.jpg",
@@ -25,7 +27,9 @@
       "Removed framer-motion entirely and rebuilt all entrance/scroll motion as pure-CSS @keyframes — cut ~60KB of gzip and dropped TBT, with reveals that paint without waiting on hydration.",
       "One Tailwind v4 @theme token scale instead of scattered hex values, so spacing, type scale, and color stay consistent across every section.",
       "next/image with breakpoint-accurate sizes + AVIF/WebP, so mobile never downloads the full-resolution master files.",
-      "CI gate (lint, tsc, jest, Playwright hero regression, npm audit) that reviews every PR before merge."
+      "CI gate (lint, tsc, jest, Playwright hero regression, npm audit) that reviews every PR before merge.",
+      "Upstash Redis-backed fixed-window rate limit (5 per IP per hour) on the contact form, shared across all serverless instances — stops a single caller from draining the Mailjet quota or overwhelming the endpoint. Falls back to an in-memory Map in dev when Upstash credentials are absent.",
+      "Zod as the single source of truth for contact form validation bounds (name 2–100 chars, email format, message 10–5000 chars), enforced identically on client and server so a client that bypasses the form still gets rejected."
     ],
     "outcome": "Lighthouse (audited on the live site) — Desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; Mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Agentic Browsing 100 means the site ships llms.txt plus a clean, parseable accessibility tree and schema so AI agents can browse it. Accessibility kept AA-clean while the hero renders text that doesn't wait on JS hydration.",
     "improvements": [
