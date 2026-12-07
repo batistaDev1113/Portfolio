@@ -13,25 +13,30 @@
       "Playwright",
       "Jest",
       "Mailjet",
+      "Upstash Redis",
+      "Zod",
       "Vercel"
     ],
     "imageUrl": "/projects/portfolio-project-dark.jpg",
     "imageUrlLight": "/projects/portfolio-project-light.jpg",
     "githubLink": "https://github.com/batistaDev1113/Portfolio",
     "liveDemoLink": "https://www.yuniorbatista.com/",
-    "problem": "Most developer portfolios are template snapshots: heavy JS bundles, motion libraries pulling 30–80KB of gzip into the critical path, and no evidence behind a performance claim.",
-    "approach": "Treat the site as a small production app — a shared @theme design system (one indigo→violet anchor, layered dark surfaces), SSG-only routes, and measured budgets. Every change must keep the mobile Lighthouse Performance in the 90-or-better band and CLS at or near 0 before it merges.",
+    "problem": "Most developer portfolios are template snapshots: heavy JS bundles, motion libraries pulling 30-80KB of gzip into the critical path, and no evidence behind a performance claim.",
+    "approach": "Treat the site as a small production app - a shared @theme design system (one indigo-violet anchor, layered dark surfaces), SSG-only routes, and measured budgets. Every change must keep the mobile Lighthouse Performance in the 90-or-better band and CLS at or near 0 before it merges.",
     "keyDecisions": [
-      "Removed framer-motion entirely and rebuilt all entrance/scroll motion as pure-CSS @keyframes — cut ~60KB of gzip and dropped TBT, with reveals that paint without waiting on hydration.",
+      "Removed framer-motion entirely and rebuilt all entrance/scroll motion as pure-CSS @keyframes - cut ~60KB of gzip and dropped TBT, with reveals that paint without waiting on hydration.",
       "One Tailwind v4 @theme token scale instead of scattered hex values, so spacing, type scale, and color stay consistent across every section.",
       "next/image with breakpoint-accurate sizes + AVIF/WebP, so mobile never downloads the full-resolution master files.",
-      "CI gate (lint, tsc, jest, Playwright hero regression, npm audit) that reviews every PR before merge."
+      "CI gate (lint, tsc, jest, Playwright hero regression, npm audit) that reviews every PR before merge.",
+      "Upstash Redis-backed fixed-window rate limit (5 per IP per hour) on the contact form, shared across all serverless instances - stops a single caller from draining the Mailjet quota or overwhelming the endpoint. Falls back to an in-memory Map in dev when Upstash credentials are absent.",
+      "Zod as the single source of truth for contact form validation bounds (name 2-100 chars, email format, message 10-5000 chars), enforced identically on client and server so a client that bypasses the form still gets rejected."
     ],
-    "outcome": "Lighthouse (audited on the live site) — Desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; Mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Agentic Browsing 100 means the site ships llms.txt plus a clean, parseable accessibility tree and schema so AI agents can browse it. Accessibility kept AA-clean while the hero renders text that doesn't wait on JS hydration.",
+    "outcome": "Lighthouse (audited on the live site) - Desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; Mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Agentic Browsing 100 means the site ships llms.txt plus a clean, parseable accessibility tree and schema so AI agents can browse it. Accessibility kept AA-clean while the hero renders text that doesn't wait on JS hydration.",
     "improvements": [
-      "Add 3–5 more case-study routes to cover different tech stacks and outcomes.",
       "Add a Lighthouse CI badge auto-published from the main branch so the score is verifiable, not just claimed.",
-      "Extract the design tokens into a shared package so a second product site reuses the same system."
+      "Extract the design tokens into a shared package so a second product site reuses the same system.",
+      "Add Playwright E2E coverage for contact form rate-limit behavior (429 after 5 requests per IP per hour).",
+      "Add a test asserting /resume.pdf permanently redirects to /Yunior-Batista-Resume.pdf."
     ]
   },
   {
@@ -39,7 +44,7 @@
     "name": "Kanban Board",
     "slug": "kanban-board",
     "description": "Kanban Board is a drag-and-drop task manager where teams can create boards, add and reorder tasks by status, and authenticate to keep every change persisted.",
-    "impact": "Full-stack board — auth, persisted state, and drag-and-drop",
+    "impact": "Full-stack board - auth, persisted state, and drag-and-drop",
     "technologies": [
       "React",
       "TypeScript",
@@ -51,10 +56,10 @@
     "imageUrl": "/projects/kanban-board-project.jpg",
     "githubLink": "https://github.com/batistaDev1113/kanban-board",
     "liveDemoLink": "https://kanbanboardclone.vercel.app/",
-    "problem": "Kanban lists are the classic \"I'll write it on a sticky note\" workflow — but most clone tutorials ship a static board where tasks vanish on refresh and anything beyond the happy path is unauthenticated demo data.",
+    "problem": "Kanban lists are the classic \"I'll write it on a sticky note\" workflow - but most clone tutorials ship a static board where tasks vanish on refresh and anything beyond the happy path is unauthenticated demo data.",
     "approach": "Build the board as a real full-stack app: React + TypeScript on the front, a backend API with a database behind it, and authentication so each user's tasks survive reloads and logins. Drag-and-drop stays native through React DND so reordering feels immediate rather than simulated.",
     "keyDecisions": [
-      "React DND powers the drag interactions — chosen over a CSS-only hack because task movement needs a real drag preview and accessible drop targets.",
+      "React DND powers the drag interactions - chosen over a CSS-only hack because task movement needs a real drag preview and accessible drop targets.",
       "A backend API + database (rather than localStorage) so boards persist across sessions and devices, gated behind auth.",
       "Tailwind for consistent component styling so the UI stays a design-system rather than one-off classes."
     ],
@@ -66,3 +71,6 @@
     ]
   }
 ]
+
+
+
