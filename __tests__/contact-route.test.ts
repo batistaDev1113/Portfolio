@@ -70,7 +70,10 @@ describe('POST /api/contact \u2014 field validation', () => {
   test.each([
     { label: 'full_name', body: { email: 'x@y.z', textarea: 'hi' } },
     { label: 'email', body: { full_name: 'Test User', textarea: 'hi' } },
-    { label: 'textarea', body: { full_name: 'Test User', email: 'x@y.z' } },
+    {
+      label: 'textarea',
+      body: { full_name: 'Test User', email: 'test@example.com' },
+    },
     { label: 'all fields', body: {} },
   ])(
     'returns 400 with { error: "Missing required fields" } when $label is missing',
@@ -146,5 +149,62 @@ describe('POST /api/contact \u2014 length bounds', () => {
     expect(response.status).toBe(400);
     const result = (await response.json()) as ErrorBody;
     expect(result).toEqual({ error });
+  });
+});
+
+/**
+ * Rate limiting uses a shared fixed window (Upstash Redis in production;
+ * in-memory dev fallback locally). Reusing the same IP hits the cap within
+ * one window, so requests 4–6 should be rejected with 429.
+ */
+describe('POST /api/contact — rate limiting', () => {
+  const ip = '10.0.0.99';
+
+  const buildSameIpRequest = (body: unknown): Request =>
+    new Request('http://localhost:3000/api/contact', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-forwarded-for': ip,
+      },
+      body: JSON.stringify(body),
+    });
+
+  const valid = {
+    full_name: 'Test User',
+    email: 'test@example.com',
+    textarea: 'hello there',
+  };
+
+  test('allows up to 5 requests per IP per window, then returns 429', async () => {
+    // First 5 requests should pass validation (they may hit 500 for missing
+    // Mailjet config, but never 429).
+    for (let i = 0; i < 5; i++) {
+      const response = await POST(buildSameIpRequest(valid));
+      expect(response.status).not.toBe(429);
+    }
+
+    // The 6th request should be rate limited.
+    const response = await POST(buildSameIpRequest(valid));
+    expect(response.status).toBe(429);
+    const result = (await response.json()) as ErrorBody;
+    expect(result.error).toBe('Too many messages. Please try again later.');
+  });
+
+  test('includes X-RateLimit-Remaining header on allowed requests', async () => {
+    // Use a fresh IP so we don't collide with the cap test above.
+    const freshIp = '10.0.0.98';
+    const response = await POST(
+      new Request('http://localhost:3000/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-forwarded-for': freshIp,
+        },
+        body: JSON.stringify(valid),
+      })
+    );
+    expect(response.status).not.toBe(429);
+    expect(response.headers.get('X-RateLimit-Remaining')).not.toBeNull();
   });
 });

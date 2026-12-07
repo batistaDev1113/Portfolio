@@ -130,6 +130,12 @@ const ContactForm = memo(() => {
         setMessage('Message sent successfully! Thank you for contacting me.');
         setFormData({ fullName: '', email: '', message: '' });
         setErrors({});
+      } else if (response.status === 429) {
+        // Rate-limited: the visitor is sending too fast. Surface a friendly
+        // retry message rather than a generic failure.
+        setMessage(
+          'Error: Too many messages. Please wait a moment and try again.'
+        );
       } else {
         setMessage(`Error: ${result.error || 'Failed to send message'}`);
       }
@@ -152,7 +158,9 @@ const ContactForm = memo(() => {
         </h2>
         <p className='mt-4 max-w-2xl text-center text-ink-600 dark:text-ink-400 text-sm sm:text-base leading-6'>
           Have a project in mind, a role to discuss, or just want to say hi? The
-          form goes straight to my inbox.
+          form goes straight to my inbox. Submissions are rate-limited to
+          protect against abuse — if you send several in quick succession you
+          may be asked to wait briefly before trying again.
         </p>
       </div>
 

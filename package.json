@@ -31,6 +31,7 @@
     "@openuidev/react-lang": "^1.2.0",
     "@sentry/nextjs": "^11.20.0",
     "@tailwindcss/postcss": "^4.3.3",
+    "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
     "ai": "^7.0.84",
     "babel-plugin-react-compiler": "^1.0.0",
@@ -74,5 +75,9 @@
     "test-exclude": {
       "minimatch": "11.0.10"
     }
+  },
+  "allowScripts": {
+    "@openuidev/lang-core@1.2.0": true,
+    "@parcel/watcher@2.6.0": true
   }
 }

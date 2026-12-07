@@ -165,6 +165,19 @@ const nextConfig = {
 
   reactStrictMode: true,
   outputFileTracingRoot: __dirname,
+
+  // Keep old lowercase /resume.pdf links working. The canonical asset lives at
+  // /Yunior-Batista-Resume.pdf; a permanent redirect avoids the 404 without
+  // duplicating the file.
+  async redirects() {
+    return [
+      {
+        source: '/resume.pdf',
+        destination: '/Yunior-Batista-Resume.pdf',
+        permanent: true,
+      },
+    ];
+  },
   poweredByHeader: false,
   compress: true,
 };

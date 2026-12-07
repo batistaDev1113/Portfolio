@@ -1,4 +1,10 @@
 import { emailColors, emailGradients } from '../../../lib/colors';
+import { checkRateLimit } from '../../../lib/rate-limit';
+import { contactSchema } from '../../../lib/contact';
+
+// Force Node.js runtime so @upstash/redis (which relies on fetch/REST) isn't
+// tripped up by Vercel's Edge runtime during build or cold starts.
+export const runtime = 'nodejs';
 
 // Visitor input is interpolated into the notification email's HTML, so every
 // field is escaped before it is used. Without this, a submission containing
@@ -24,62 +30,54 @@ function singleLine(value: unknown): string {
     .trim();
 }
 
-const MAX_NAME = 100;
-const MIN_NAME = 2;
-const MAX_EMAIL = 254;
-const MAX_MESSAGE = 5_000;
-const MIN_MESSAGE = 10;
-const EMAIL_RE =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
-
-function badRequest(error: string): Response {
+function badRequest(error: string, remaining: number): Response {
   return new Response(JSON.stringify({ error }), {
     status: 400,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // Tell the client how many requests remain in the window.
+      'X-RateLimit-Remaining': String(remaining),
+    },
   });
 }
 
-// Same best-effort shape as the chat route: per-instance, resets on cold
-// start. Enough to stop a single caller from draining the Mailjet quota.
-const CONTACT_WINDOW_MS = 60 * 60_000;
-const CONTACT_MAX_PER_WINDOW = 5;
-const contactHits = new Map<string, { count: number; ts: number }>();
-
-function checkContactRateLimit(ip: string): boolean {
-  const now = Date.now();
-  if (contactHits.size > 5_000) {
-    for (const [key, hit] of contactHits) {
-      if (now - hit.ts > CONTACT_WINDOW_MS) contactHits.delete(key);
-    }
-  }
-  const hit = contactHits.get(ip);
-  if (!hit || now - hit.ts > CONTACT_WINDOW_MS) {
-    contactHits.set(ip, { count: 1, ts: now });
-    return true;
-  }
-  hit.count += 1;
-  return hit.count <= CONTACT_MAX_PER_WINDOW;
-}
-
 export const POST = async (req: Request) => {
-  try {
-    const ip =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    if (!checkContactRateLimit(ip)) {
-      return new Response(
-        JSON.stringify({
-          error: 'Too many messages. Please try again later.',
-        }),
-        { status: 429, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+  // Rate limit per client IP. Uses Upstash Redis in production so the limit
+  // is shared across all serverless instances; falls back to an in-memory
+  // Map in development when Upstash credentials are absent.
+  const ip =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const { allowed, remaining } = await checkRateLimit({ ip });
+  if (!allowed) {
+    return new Response(
+      JSON.stringify({
+        error: 'Too many messages. Please try again later.',
+      }),
+      {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/json',
+          // Tell the client how many requests remain in the window so the
+          // frontend can surface a helpful retry message.
+          'X-RateLimit-Remaining': String(remaining),
+        },
+      }
+    );
+  }
 
+  try {
     // Check if Mailjet API keys are configured
     if (!process.env.MAILJET_API_KEY || !process.env.MAILJET_SECRET_KEY) {
       console.error('MAILJET_API_KEY or MAILJET_SECRET_KEY is not configured');
       return new Response(
         JSON.stringify({ error: 'Email service not configured' }),
-        { status: 500, headers: { 'Content-Type': 'application/json' } }
+        {
+          status: 500,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-RateLimit-Remaining': String(remaining),
+          },
+        }
       );
     }
 
@@ -90,55 +88,33 @@ export const POST = async (req: Request) => {
     try {
       body = await req.json();
     } catch {
-      return badRequest('Malformed request body');
+      return badRequest('Malformed request body', remaining);
     }
 
     if (typeof body !== 'object' || body === null) {
-      return badRequest('Malformed request body');
+      return badRequest('Malformed request body', remaining);
     }
 
-    const fields = body as Record<string, unknown>;
-
-    // Validate required fields
-    if (!fields.full_name || !fields.email || !fields.textarea) {
-      return badRequest('Missing required fields');
+    // Validate with the shared Zod schema so client and server enforce the
+    // same bounds from a single source of truth.
+    const parseResult = contactSchema.safeParse(body);
+    if (!parseResult.success) {
+      // Map Zod issue codes to the same friendly messages the client uses.
+      // Zod v4 emits `invalid_type` for missing fields; translate it to our
+      // 'Missing required fields' so the contract stays stable.
+      const first = parseResult.error.issues[0];
+      let message = first?.message ?? 'Invalid request fields';
+      if (first?.code === 'invalid_type') {
+        message = 'Missing required fields';
+      }
+      return badRequest(message, remaining);
     }
 
-    const fullName = singleLine(fields.full_name);
-    const email = singleLine(fields.email);
-    const message = String(fields.textarea);
+    const { full_name, email: rawEmail, textarea } = parseResult.data;
 
-    if (!fullName || !email || !message.trim()) {
-      return badRequest('Missing required fields');
-    }
-
-    // Length is rejected rather than silently sliced. Truncating a name or a
-    // message and returning 200 loses the visitor's text with no signal to
-    // them, and the client now enforces the same bounds so this branch is
-    // only reachable by a client that bypasses the form.
-    if (fullName.length > MAX_NAME) {
-      return badRequest(`Name cannot exceed ${MAX_NAME} characters`);
-    }
-
-    if (fullName.length < MIN_NAME) {
-      return badRequest(`Name must be at least ${MIN_NAME} characters`);
-    }
-
-    if (email.length > MAX_EMAIL) {
-      return badRequest('Email address is too long');
-    }
-
-    if (!EMAIL_RE.test(email)) {
-      return badRequest('Please enter a valid email address');
-    }
-
-    if (message.length > MAX_MESSAGE) {
-      return badRequest(`Message cannot exceed ${MAX_MESSAGE} characters`);
-    }
-
-    if (message.trim().length < MIN_MESSAGE) {
-      return badRequest(`Message must be at least ${MIN_MESSAGE} characters`);
-    }
+    const fullName = singleLine(full_name);
+    const email = singleLine(rawEmail);
+    const message = String(textarea);
 
     // Escaped copies for the HTML body; raw values are kept only for the
     // plain-text part and the reply address.
@@ -286,16 +262,19 @@ export const POST = async (req: Request) => {
       throw new Error(`Mailjet API error: ${mailjetResponse.status}`);
     }
 
-    const result = await mailjetResponse.json();
+    const mailjetResult = await mailjetResponse.json();
     console.log(
       'Email sent successfully via Mailjet:',
-      result?.Messages?.[0]?.Status ?? 'unknown'
+      mailjetResult?.Messages?.[0]?.Status ?? 'unknown'
     );
     return new Response(
       JSON.stringify({ message: 'Email sent successfully' }),
       {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-RateLimit-Remaining': String(remaining),
+        },
       }
     );
   } catch (error: unknown) {
@@ -305,7 +284,10 @@ export const POST = async (req: Request) => {
     // message so provider errors and stack details are not disclosed.
     return new Response(JSON.stringify({ error: 'Failed to send email' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-RateLimit-Remaining': String(remaining),
+      },
     });
   }
 };
