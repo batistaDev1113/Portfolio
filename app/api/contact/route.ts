@@ -2,6 +2,10 @@ import { emailColors, emailGradients } from '../../../lib/colors';
 import { checkRateLimit } from '../../../lib/rate-limit';
 import { contactSchema } from '../../../lib/contact';
 
+// Force Node.js runtime so @upstash/redis (which relies on fetch/REST) isn't
+// tripped up by Vercel's Edge runtime during build or cold starts.
+export const runtime = 'nodejs';
+
 // Visitor input is interpolated into the notification email's HTML, so every
 // field is escaped before it is used. Without this, a submission containing
 // markup can inject content (links, tracking pixels, a rewritten reply button)
