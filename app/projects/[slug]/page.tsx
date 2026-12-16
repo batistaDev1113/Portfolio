@@ -45,6 +45,8 @@ export default async function ProjectPage({ params }: Props) {
     name,
     description,
     imageUrl,
+    architectureMapUrl,
+    architectureMapImage,
     technologies,
     githubLink,
     liveDemoLink,
@@ -170,6 +172,48 @@ export default async function ProjectPage({ params }: Props) {
               {outcome}
             </p>
           </div>
+
+          {architectureMapUrl && (
+            <div>
+              <SectionLabel>{'// Architecture Map'}</SectionLabel>
+              <p className='mt-4 max-w-3xl text-lg leading-8 text-ink-700 dark:text-ink-300'>
+                An interactive view of how this project is put together: every
+                system, module, and file, how they connect, and what depends on
+                what.
+              </p>
+              {architectureMapImage && (
+                <a
+                  href={architectureMapUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='mt-6 block max-w-4xl overflow-hidden rounded-2xl border border-ink-300 transition-colors duration-200 hover:border-primary-500 dark:border-ink-700'
+                >
+                  <Image
+                    src={architectureMapImage}
+                    alt={`${name} interactive architecture map preview`}
+                    width={1440}
+                    height={900}
+                    className='aspect-[16/10] w-full object-cover'
+                    sizes='(max-width: 895px) 100vw, 896px'
+                  />
+                </a>
+              )}
+              <div className='mt-6'>
+                <a
+                  href={architectureMapUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-2 rounded-lg border border-ink-300 px-5 py-3 text-sm font-semibold text-ink-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-500 hover:text-primary-600 dark:border-ink-700 dark:text-ink-300 dark:hover:text-primary-300'
+                >
+                  <FaExternalLinkAlt
+                    className='h-3.5 w-3.5'
+                    aria-hidden='true'
+                  />
+                  Explore the interactive map
+                </a>
+              </div>
+            </div>
+          )}
 
           {improvements.length > 0 && (
             <div>
