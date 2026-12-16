@@ -19,6 +19,8 @@
     ],
     "imageUrl": "/projects/portfolio-project-dark.jpg",
     "imageUrlLight": "/projects/portfolio-project-light.jpg",
+    "architectureMapUrl": "/floorplan/index.html",
+    "architectureMapImage": "/projects/portfolio-architecture-map.jpg",
     "githubLink": "https://github.com/batistaDev1113/Portfolio",
     "liveDemoLink": "https://www.yuniorbatista.com/",
     "problem": "Most developer portfolios are template snapshots: heavy JS bundles, motion libraries pulling 30-80KB of gzip into the critical path, and no evidence behind a performance claim.",
@@ -54,6 +56,8 @@
       "Vercel"
     ],
     "imageUrl": "/projects/kanban-board-project.jpg",
+    "architectureMapUrl": "",
+    "architectureMapImage": "",
     "githubLink": "https://github.com/batistaDev1113/kanban-board",
     "liveDemoLink": "https://kanbanboardclone.vercel.app/",
     "problem": "Kanban lists are the classic \"I'll write it on a sticky note\" workflow - but most clone tutorials ship a static board where tasks vanish on refresh and anything beyond the happy path is unauthenticated demo data.",
