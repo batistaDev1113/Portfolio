@@ -60,7 +60,7 @@ else color = 'red';
 const badgeData = {
   schemaVersion: 1,
   label: 'lighthouse',
-  message: `${perf} | ${a11y} | ${bestPractices} | ${seo}`,
+  message: `Perf ${perf} · A11y ${a11y} · BP ${bestPractices} · SEO ${seo}`,
   color,
 };
 

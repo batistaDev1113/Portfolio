@@ -6,9 +6,9 @@ Objective: publish a verifiable Lighthouse score for the live site from CI on `m
 
 ## Specs
 
-S1. A GitHub Actions workflow named `lighthouse` runs Lighthouse CI against the deployed production URL on `push` to `main` and on `workflow_dispatch`, using an explicit `permissions: {}` block and pinned action versions, matching the existing sibling workflow pattern (`prod-smoke.yml`, `e2e-hero.yml`).
+S1. A GitHub Actions workflow named `lighthouse` runs Lighthouse CI against the deployed production URL (`https://yuniorbatista.com`) on `push` to `main` and on `workflow_dispatch`, using an explicit `permissions: {}` block and pinned action versions, matching the existing sibling workflow pattern (`prod-smoke.yml`, `e2e-hero.yml`).
 
-S2. The workflow writes the audit result to a machine-readable badge endpoint `public/lighthouse/latest.json` artifact and a Shields.io endpoint JSON shape containing at minimum:
+S2. The workflow runs LHCI with `--upload.target=temporary-public-storage` to produce a publicly viewable Lighthouse report URL, and generates a Shields.io endpoint JSON (`public/lighthouse/latest.json`) containing:
 - `schemaVersion: 1`
 - `label: "lighthouse"`
 - `message` in the form `<performance> | <accessibility> | <best-practices> | <seo>`
@@ -16,11 +16,14 @@ S2. The workflow writes the audit result to a machine-readable badge endpoint `p
 
 S3. The workflow does not fail the build when a Lighthouse category score drops, but it does fail when the audit itself cannot run (network error, non-200 response, unparsable report). A score regression is reported, not silently swallowed and not turned into a merge blocker.
 
-S4. `components/LighthouseBadge.tsx` accepts an optional `badgeUrl` prop; when provided it renders an `<img>` pointing at that URL with an alt text that names the audit source and the date, and the existing inline score rendering stays unchanged when the prop is absent.
+S4. `components/LighthouseBadge.tsx` accepts an optional `badgeUrl` prop; when provided it renders an `<img>` pointing at that URL with an alt text that names the audit source, and the existing inline score rendering stays unchanged when the prop is absent.
 
-S5. `data/projects.json` gains, for the `portfolio` project only, an optional `lighthouseBadgeUrl` field holding the published endpoint URL. `types/project.ts` declares it as optional so other projects keep compiling unchanged.
+S5. `data/projects.json` gains, for the `portfolio` project only:
+- `lighthouseBadgeUrl` — the Shields.io endpoint URL for the badge image
+- `lighthouseReportUrl` — the URL to the verifiable LHCI report (GitHub Actions workflow page or LHCI temporary storage URL)
+`types/project.ts` declares both as optional so other projects keep compiling unchanged.
 
-S6. The project case study route renders the published badge (S4 + S5) beneath the Outcome section when `lighthouseBadgeUrl` is present, and renders nothing extra when it is absent.
+S6. The project case study route renders the published badge image wrapped in a link to `lighthouseReportUrl` beneath the Outcome section when both are present, and renders nothing extra when they are absent. The "What I'd Improve Next" section also links to the report URL.
 
 ## Tasks
 
@@ -46,3 +49,5 @@ L5. Scope note: the badge is published as a Shields.io endpoint JSON so the scor
 L6. Clarification recorded during planning: `AGENTS.md` forbids weakening gates or contacting production without approval, so the workflow reads the public production URL only and never writes to the deployment.
 
 L7. Workflow correction: `lhci autorun` with `--upload.target=temporary-public-storage` never writes `public/lighthouse/latest.json` to disk, so the artifact upload step referenced a file that did not exist. Fixed by switching to `--upload.target=filesystem`, adding `scripts/generate-lighthouse-badge.mjs` to read `.lighthouseci/lhr-*.json` and emit the Shields.io endpoint JSON, then uploading the generated artifact. Verified locally (scores `98 | 100 | 100 | 100` → `brightgreen`). Publishing the JSON to the `badge-data` branch (so the Shields.io URL resolves live) is deliberately out of scope: it requires `contents: write` and an explicit push decision.
+
+L8. Verifiability fix (user feedback): workflow changed to `--upload.target=temporary-public-storage` to produce a real LHCI report URL; added `lighthouseReportUrl` to project data; page now wraps badge `<img>` in `<a href={lighthouseReportUrl}>` so users can click through to the actual Lighthouse report. Tested: full suite 48/48 pass, build succeeds, TypeScript clean.

@@ -56,6 +56,7 @@ export default async function ProjectPage({ params }: Props) {
     outcome,
     improvements,
     lighthouseBadgeUrl,
+    lighthouseReportUrl,
   } = project;
 
   return (
@@ -172,13 +173,20 @@ export default async function ProjectPage({ params }: Props) {
             <p className='mt-4 max-w-3xl text-lg leading-8 text-ink-700 dark:text-ink-300'>
               {outcome}
             </p>
-            {lighthouseBadgeUrl && (
+            {lighthouseBadgeUrl && lighthouseReportUrl && (
               <p className='mt-6'>
-                <img
-                  src={lighthouseBadgeUrl}
-                  alt='Published lighthouse result — auto-published from main'
-                  className='h-10 w-auto'
-                />
+                <a
+                  href={lighthouseReportUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  aria-label='View full Lighthouse CI report on GitHub Actions'
+                >
+                  <img
+                    src={lighthouseBadgeUrl}
+                    alt='Published lighthouse result — auto-published from main'
+                    className='h-10 w-auto'
+                  />
+                </a>
               </p>
             )}
           </div>
@@ -241,16 +249,16 @@ export default async function ProjectPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
-              {lighthouseBadgeUrl && (
+              {lighthouseReportUrl && (
                 <div className='mt-6'>
                   <a
-                    href={lighthouseBadgeUrl}
+                    href={lighthouseReportUrl}
                     target='_blank'
                     rel='noopener noreferrer'
                     className='inline-flex items-center gap-2 rounded-lg border border-ink-300 px-5 py-3 text-sm font-semibold text-ink-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-500 hover:text-primary-600 dark:border-ink-700 dark:text-ink-300 dark:hover:text-primary-300 dark:hover:bg-primary-50'
                   >
                     <FaExternalLinkAlt className='h-3.5 w-3.5' aria-hidden='true' />
-                    Lighthouse CI badge (auto-published)
+                    View Lighthouse CI report on GitHub Actions
                   </a>
                 </div>
               )}
