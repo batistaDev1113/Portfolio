@@ -1,4 +1,4 @@
-import { FaTachometerAlt } from 'react-icons/fa';
+import { FaTachometerAlt, FaExternalLinkAlt } from 'react-icons/fa';
 
 type LighthouseBadgeProps = {
   performance: number;
@@ -9,6 +9,8 @@ type LighthouseBadgeProps = {
   agenticBrowsing?: number;
   /** URL of a published CI badge (Shields.io JSON or PNG). Renders an <img> when provided. */
   badgeUrl?: string;
+  /** URL to the full Lighthouse CI report (e.g., GitHub Actions workflow or LHCI report). When provided, the entire badge becomes a link. */
+  reportUrl?: string;
 };
 
 // Proof-of-work Lighthouse badge. Scores reflect the last mobile audit of the
@@ -21,6 +23,7 @@ const LighthouseBadge = ({
   seo,
   agenticBrowsing,
   badgeUrl,
+  reportUrl,
 }: LighthouseBadgeProps) => {
   const scores = [
     { label: 'Perf', value: performance },
@@ -32,7 +35,7 @@ const LighthouseBadge = ({
       : [{ label: 'Agentic browsing', value: agenticBrowsing }]),
   ];
 
-  return (
+  const badgeContent = (
     <div
       className='inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-primary-200 bg-primary-50/60 px-4 py-2 text-center sm:gap-3 dark:border-border dark:bg-surface'
       aria-label={`Lighthouse scores — Performance ${performance}, Accessibility ${accessibility}, Best practices ${bestPractices}, SEO ${seo}${agenticBrowsing === undefined ? '' : `, Agentic browsing ${agenticBrowsing}`} out of 100`}
@@ -68,6 +71,23 @@ const LighthouseBadge = ({
       </ul>
     </div>
   );
+
+  if (reportUrl) {
+    return (
+      <a
+        href={reportUrl}
+        target='_blank'
+        rel='noopener noreferrer'
+        className='inline-flex items-center gap-2 rounded-lg border border-ink-300 px-5 py-3 text-sm font-semibold text-ink-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-500 hover:text-primary-600 dark:border-ink-700 dark:text-ink-300 dark:hover:text-primary-300'
+        aria-label='View full Lighthouse CI report'
+      >
+        {badgeContent}
+        <FaExternalLinkAlt className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+      </a>
+    );
+  }
+
+  return badgeContent;
 };
 
 export default LighthouseBadge;
