@@ -7,8 +7,10 @@ name: audit-tracker
 # creates or updates a living "Weekly Audit Snapshot" issue
 # (labeled `audit-report`) with the reconciled meta-vs-leaf numbers.
 #
-# Only posts when HIGH or CRITICAL leaf-counts are > 0 (no-op
-# otherwise — avoids issue noise when the audit is clean).
+# Only posts when HIGH or CRITICAL leaf-counts are > 0. When the
+# audit is clean, closes any open "Weekly Audit Snapshot" issue left
+# over from an earlier non-clean week (with a clean-evidence comment)
+# so the tracker does not stay stale after the vulnerabilities clear.
 #
 # Complements the security-audit.yml gate (which only fails on
 # critical): this workflow produces a structured, reconciled
@@ -163,6 +165,54 @@ jobs:
               });
             }
 
-      - name: Summary — clean audit
+      - name: Close stale audit snapshot (clean audit)
         if: steps.audit.outputs.high == '0' && steps.audit.outputs.critical == '0'
-        run: echo "No HIGH/CRITICAL advisories. Audit snapshot not posted."
+        uses: actions/github-script@v7
+        env:
+          CRITICAL: ${{ steps.audit.outputs.critical }}
+          HIGH: ${{ steps.audit.outputs.high }}
+          MODERATE: ${{ steps.audit.outputs.moderate }}
+          LOW: ${{ steps.audit.outputs.low }}
+        with:
+          script: |
+            const isoDate = new Date().toISOString().slice(0, 10);
+            const sha = context.sha;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const marker = 'Weekly Audit Snapshot';
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              labels: 'audit-report',
+              state: 'open',
+              per_page: 5,
+            });
+            const existing = issues.find(i => i.title === marker);
+            if (!existing) {
+              core.info('No HIGH/CRITICAL advisories. No open stale audit snapshot to close.');
+              return;
+            }
+            const lines = [];
+            lines.push(`### :white_check_mark: \`audit-tracker\` — clean audit snapshot — ${isoDate}`);
+            lines.push('');
+            lines.push('**Observation evidence (audit trail):**');
+            lines.push('');
+            lines.push(`- **ISO date**: \`${isoDate}\``);
+            lines.push(`- **Commit SHA**: \`${sha}\``);
+            lines.push(`- **Run URL**: <${runUrl}>`);
+            lines.push('');
+            lines.push(`No HIGH/CRITICAL advisories. Counts: critical=${process.env.CRITICAL}, high=${process.env.HIGH}, moderate=${process.env.MODERATE}, low=${process.env.LOW}.`);
+            lines.push('');
+            lines.push('> _Closed automatically by \`.github/workflows/audit-tracker.yml\` because the audit is clean. A new issue will be created if HIGH/CRITICAL advisories return._');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: existing.number,
+              body: lines.join('\n'),
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: existing.number,
+              state: 'closed',
+              state_reason: 'completed',
+            });
