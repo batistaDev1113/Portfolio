@@ -61,3 +61,4 @@ nul
 # LHCI local artifacts
 /.lighthouseci/
 /public/lighthouse/
+/app/api/lighthouse-badge/
