@@ -1,0 +1,46 @@
+# Feature: Lighthouse CI badge auto-published from main
+
+Branch: `batistadev1113-issue-9` · Delivery: `single-pr` · Test runner: Jest (`npm test -- --watchAll=false`), Playwright (`npm run test:e2e`)
+
+Objective: publish a verifiable Lighthouse score for the live site from CI on `main` and surface it on the portfolio case study, so the score is claimed from evidence rather than a hand-copied number.
+
+## Specs
+
+S1. A GitHub Actions workflow named `lighthouse` runs Lighthouse CI against the deployed production URL on `push` to `main` and on `workflow_dispatch`, using an explicit `permissions: {}` block and pinned action versions, matching the existing sibling workflow pattern (`prod-smoke.yml`, `e2e-hero.yml`).
+
+S2. The workflow writes the audit result to a machine-readable badge endpoint `public/lighthouse/latest.json` artifact and a Shields.io endpoint JSON shape containing at minimum:
+- `schemaVersion: 1`
+- `label: "lighthouse"`
+- `message` in the form `<performance> | <accessibility> | <best-practices> | <seo>`
+- `color` derived from the lowest of the four scores (`brightgreen` >= 95, `green` >= 90, `yellow` >= 80, `orange` >= 60, `red` below 60)
+
+S3. The workflow does not fail the build when a Lighthouse category score drops, but it does fail when the audit itself cannot run (network error, non-200 response, unparsable report). A score regression is reported, not silently swallowed and not turned into a merge blocker.
+
+S4. `components/LighthouseBadge.tsx` accepts an optional `badgeUrl` prop; when provided it renders an `<img>` pointing at that URL with an alt text that names the audit source and the date, and the existing inline score rendering stays unchanged when the prop is absent.
+
+S5. `data/projects.json` gains, for the `portfolio` project only, an optional `lighthouseBadgeUrl` field holding the published endpoint URL. `types/project.ts` declares it as optional so other projects keep compiling unchanged.
+
+S6. The project case study route renders the published badge (S4 + S5) beneath the Outcome section when `lighthouseBadgeUrl` is present, and renders nothing extra when it is absent.
+
+## Tasks
+
+| ID | Spec | Route | Status | Evidence |
+|---|---|---|---|---|
+| T1 | S1, S2, S3 | inline | done | `.github/workflows/lighthouse.yml` created |
+| T2 | S4 | inline | done | 8/8 tests pass |
+| T3 | S5, S6 | inline | done | `data/projects.json`, page render, types compile |
+| T4 | S1-S6 | inline | pending | — |
+
+## Log
+
+L1. User request, verbatim: `/issue-fix How can we fix this issue and what do we need to do to accomplish that?`
+
+L2. User request, verbatim: `take a look at my portfolio and look at the sections at the end of https://www.yuniorbatista.com/projects/portfolio on what i'd improve next and create a implementation plan on how we could tackle those improvements.`
+
+L3. User request, verbatim: `The connector is connected now. Continue where you left off.`
+
+L4. Scope decision: of the four "What I'd Improve Next" items, the user selected "Add Lighthouse CI badge" as the single improvement to implement in this feature.
+
+L5. Scope note: the badge is published as a Shields.io endpoint JSON so the score is machine-verifiable from the repository without adding an external badge service account. The prior `LighthouseBadge` static numbers stay as-is; the published badge is additive.
+
+L6. Clarification recorded during planning: `AGENTS.md` forbids weakening gates or contacting production without approval, so the workflow reads the public production URL only and never writes to the deployment.

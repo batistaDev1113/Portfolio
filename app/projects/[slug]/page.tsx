@@ -55,6 +55,7 @@ export default async function ProjectPage({ params }: Props) {
     keyDecisions,
     outcome,
     improvements,
+    lighthouseBadgeUrl,
   } = project;
 
   return (
@@ -171,6 +172,15 @@ export default async function ProjectPage({ params }: Props) {
             <p className='mt-4 max-w-3xl text-lg leading-8 text-ink-700 dark:text-ink-300'>
               {outcome}
             </p>
+            {lighthouseBadgeUrl && (
+              <p className='mt-6'>
+                <img
+                  src={lighthouseBadgeUrl}
+                  alt='Published lighthouse result — auto-published from main'
+                  className='h-10 w-auto'
+                />
+              </p>
+            )}
           </div>
 
           {architectureMapUrl && (
@@ -231,6 +241,19 @@ export default async function ProjectPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
+              {lighthouseBadgeUrl && (
+                <div className='mt-6'>
+                  <a
+                    href={lighthouseBadgeUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    className='inline-flex items-center gap-2 rounded-lg border border-ink-300 px-5 py-3 text-sm font-semibold text-ink-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-500 hover:text-primary-600 dark:border-ink-700 dark:text-ink-300 dark:hover:text-primary-300 dark:hover:bg-primary-50'
+                  >
+                    <FaExternalLinkAlt className='h-3.5 w-3.5' aria-hidden='true' />
+                    Lighthouse CI badge (auto-published)
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>

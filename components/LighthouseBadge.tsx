@@ -7,6 +7,8 @@ type LighthouseBadgeProps = {
   seo: number;
   /** Optional Agentic Browsing score; omitted when the audit did not include it. */
   agenticBrowsing?: number;
+  /** URL of a published CI badge (Shields.io JSON or PNG). Renders an <img> when provided. */
+  badgeUrl?: string;
 };
 
 // Proof-of-work Lighthouse badge. Scores reflect the last mobile audit of the
@@ -18,6 +20,7 @@ const LighthouseBadge = ({
   bestPractices,
   seo,
   agenticBrowsing,
+  badgeUrl,
 }: LighthouseBadgeProps) => {
   const scores = [
     { label: 'Perf', value: performance },
@@ -34,6 +37,13 @@ const LighthouseBadge = ({
       className='inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-primary-200 bg-primary-50/60 px-4 py-2 text-center sm:gap-3 dark:border-border dark:bg-surface'
       aria-label={`Lighthouse scores — Performance ${performance}, Accessibility ${accessibility}, Best practices ${bestPractices}, SEO ${seo}${agenticBrowsing === undefined ? '' : `, Agentic browsing ${agenticBrowsing}`} out of 100`}
     >
+      {badgeUrl && (
+        <img
+          src={badgeUrl}
+          alt='Published lighthouse result — CI auto-published from main'
+          className='h-8 w-auto shrink-0'
+        />
+      )}
       <FaTachometerAlt
         className='h-4 w-4 shrink-0 text-primary-600 dark:text-primary-300'
         aria-hidden='true'
