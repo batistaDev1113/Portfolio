@@ -4,8 +4,9 @@ name: weekly-deps-watch
 #
 # Runs `npm outdated --json --production` and maintains a living
 # "Weekly Dependency Report" issue (labeled `deps-watch`). Updates
-# the issue body each week with the latest outdated snapshot. Skips
-# updating if no production dependencies are outdated (no-op week).
+# the issue body each week with the latest outdated snapshot. When no
+# production dependencies are outdated, closes any open report with a
+# clean-evidence comment so the tracker does not stay stale.
 #
 # This is complementary to the upstream-unblock watchers:
 #   - weekly-jsx-a11y-watch.yml   → Issue #95  (eslint-plugin-jsx-a11y peer)
@@ -129,6 +130,49 @@ jobs:
               });
             }
 
-      - name: Summary — all current
+      - name: Close stale report (all current)
         if: steps.outdated.outputs.has_outdated == 'false'
-        run: echo "All production dependencies are up to date. No issue update needed."
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const isoDate = new Date().toISOString().slice(0, 10);
+            const sha = context.sha;
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const marker = 'Weekly Dependency Report';
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              labels: 'deps-watch',
+              state: 'open',
+              per_page: 5,
+            });
+            const existing = issues.find(i => i.title === marker);
+            if (!existing) {
+              core.info('All production dependencies are up to date. No open stale report to close.');
+              return;
+            }
+            const lines = [];
+            lines.push(`### :white_check_mark: \`weekly-deps-watch\` — all production dependencies current — ${isoDate}`);
+            lines.push('');
+            lines.push('**Observation evidence (audit trail):**');
+            lines.push('');
+            lines.push(`- **ISO date**: \`${isoDate}\``);
+            lines.push(`- **Commit SHA**: \`${sha}\``);
+            lines.push(`- **Run URL**: <${runUrl}>`);
+            lines.push('');
+            lines.push('\`npm outdated --production\` reports no outdated production dependencies.');
+            lines.push('');
+            lines.push('> _Closed automatically by \`.github/workflows/weekly-deps-watch.yml\` because all production dependencies are current. A new report will be created if they become outdated again._');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: existing.number,
+              body: lines.join('\n'),
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: existing.number,
+              state: 'closed',
+              state_reason: 'completed',
+            });
