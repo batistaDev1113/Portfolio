@@ -57,3 +57,7 @@ nul
 /blob-report/
 /playwright/.cache/
 .playwright-mcp/
+
+# LHCI local artifacts
+/.lighthouseci/
+/public/lighthouse/
