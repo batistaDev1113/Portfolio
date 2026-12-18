@@ -29,7 +29,7 @@ S6. The project case study route renders the published badge (S4 + S5) beneath t
 | T1 | S1, S2, S3 | inline | done | `.github/workflows/lighthouse.yml` created |
 | T2 | S4 | inline | done | 8/8 tests pass |
 | T3 | S5, S6 | inline | done | `data/projects.json`, page render, types compile |
-| T4 | S1-S6 | inline | done | Verification complete — all checks pass |
+| T4 | S1-S6 | inline | done | Full Jest suite passes (48/48); lint, typecheck, build pass |
 
 ## Log
 
