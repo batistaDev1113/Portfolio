@@ -55,7 +55,7 @@ html = html.replace(cssBlocks, (full, attrs, css) => {
 const elkFile = 'elk.bundled.js';
 const elkHashes = [];
 let elkRaw = 0, elkMin = 0;
-const scriptRe = /<script([^>]*)>([\s\S]*?)<\/script>/g;
+const scriptRe = /<script([^>]*)>([\s\S]*?)<\/script>/gi;
 const pending = [];
 html = html.replace(scriptRe, (full, attrs, body) => {
   if (/\ssrc\s*=/.test(attrs)) return full; // already external
@@ -96,7 +96,7 @@ if (lightningcss) {
 
 // 4. Recompute CSP: inline script hashes in document order, plus the external ELK hash.
 const hashes = [];
-html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (full, attrs, body) => {
+html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrs, body) => {
   if (/\ssrc\s*=/.test(attrs)) {
     const integrity = /integrity="sha256-([^"]+)"/.exec(attrs);
     if (integrity) hashes.push(integrity[1]);
