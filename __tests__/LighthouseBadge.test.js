@@ -22,4 +22,17 @@ describe('LighthouseBadge', () => {
     expect(getByLabelText(/Agentic browsing 100/)).toBeTruthy();
     expect(getByTitle('Agentic browsing: 100/100')).toBeTruthy();
   });
+
+  it('renders the published CI badge image when badgeUrl is provided', () => {
+    const { getByRole } = render(
+      <LighthouseBadge {...base} badgeUrl='/lighthouse/badge.json' />
+    );
+    const img = getByRole('img', { name: /published lighthouse result/i });
+    expect(img.getAttribute('src')).toBe('/lighthouse/badge.json');
+  });
+
+  it('renders no published badge image when badgeUrl is absent', () => {
+    const { queryByRole } = render(<LighthouseBadge {...base} />);
+    expect(queryByRole('img')).toBeNull();
+  });
 });
