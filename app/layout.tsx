@@ -19,6 +19,8 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-jetbrains-mono',
   weight: ['400'],
+  // Not on the critical rendering path: load it on demand instead of preloading it on every route.
+  preload: false,
 });
 
 type MetadataProps = Metadata;
