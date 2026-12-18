@@ -18,12 +18,54 @@ try { lightningcss = require('lightningcss'); } catch { /* optional */ }
 const mapDir = 'public/floorplan';
 const pagePath = path.join(mapDir, 'index.html');
 let html = fs.readFileSync(pagePath, 'utf8');
-const before = { raw: Buffer.byteLength(html), gzip: 0 };
-const stat = async () => { const zlib = await import('node:zlib'); return zlib.gzipSync(fs.readFileSync(pagePath)).length; };
-before.gzip = await stat();
+const zlib = await import('node:zlib');
+const before = { raw: Buffer.byteLength(html), gzip: zlib.gzipSync(html).length };
 
 const sha256B64 = (buf) => crypto.createHash('sha256').update(buf).digest('base64');
 const hashScript = (body) => sha256B64(Buffer.from(body.replace(/\r\n?/g, '\n'), 'utf8'));
+
+// Locate inline <script> blocks by scanning for tags instead of matching them with one regex.
+// A regex over <script>...</script> is flagged by CodeQL as unsafe HTML filtering and misses
+// cases real browsers accept (upper case tags, spaces in the closing tag, ...).
+const isTagEnd = (c) => c === undefined || '\t\n\f\r />'.includes(c);
+const lowerOf = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+function scriptBlocks(html) {
+  const lower = lowerOf(html);
+  const out = [];
+  let i = 0;
+  while (i < lower.length) {
+    const start = lower.indexOf('<script', i);
+    if (start < 0) break;
+    if (!isTagEnd(lower[start + 7])) { i = start + 7; continue; }
+    const openEnd = lower.indexOf('>', start + 7);
+    if (openEnd < 0) break;
+    let endStart = -1;
+    let j = openEnd + 1;
+    while (j < lower.length) {
+      const close = lower.indexOf('</script', j);
+      if (close < 0) break;
+      if (isTagEnd(lower[close + 8])) { endStart = close; break; }
+      j = close + 8;
+    }
+    if (endStart < 0) break;
+    const closeEnd = lower.indexOf('>', endStart + 8);
+    if (closeEnd < 0) break;
+    out.push({ start, openEnd, endStart, end: closeEnd + 1, attrs: html.slice(start + 7, openEnd), body: html.slice(openEnd + 1, endStart) });
+    i = closeEnd + 1;
+  }
+  return out;
+}
+function replaceScripts(html, replacer) {
+  const blocks = scriptBlocks(html);
+  if (blocks.length === 0) return html;
+  let out = '';
+  let last = 0;
+  for (const b of blocks) {
+    out += html.slice(last, b.start) + replacer(b.attrs, b.body);
+    last = b.end;
+  }
+  return out + html.slice(last);
+}
 
 // 1. Fonts: pull data: font payloads out of the CSS into files.
 const fontsDir = path.join(mapDir, 'fonts');
@@ -32,10 +74,10 @@ const FONT_FILES = {
   'Inter': { latin: 'inter-latin.woff2', 'latin-ext': 'inter-latin-ext.woff2' },
   'JetBrains Mono': { latin: 'jetbrains-mono-latin.woff2', 'latin-ext': 'jetbrains-mono-latin-ext.woff2' },
 };
-const cssBlocks = /<style([^>]*)>([\s\S]*?)<\/style>/g;
+const cssBlocks = /<style([^>]*)>([\s\S]*?)<\/style>/gi;
 html = html.replace(cssBlocks, (full, attrs, css) => {
   if (!css.includes('data:font/woff2;base64,')) return full;
-  let out = css.replace(/@font-face\{([^}]*)\}/g, (rule, body) => {
+  const out = css.replace(/@font-face\{([^}]*)\}/g, (rule, body) => {
     const dataUrl = /url\((['"]?)data:font\/woff2;base64,([A-Za-z0-9+/=]+)\1\)/.exec(body);
     if (!dataUrl) return rule;
     const family = (/font-family:\s*"?([^;"]+)"?/.exec(body) || [])[1]?.trim() || '';
@@ -43,40 +85,32 @@ html = html.replace(cssBlocks, (full, attrs, css) => {
     const subset = range.includes('U+0100-02BA') ? 'latin-ext' : 'latin';
     const file = FONT_FILES[family]?.[subset];
     if (!file) throw new Error('Unknown embedded font: ' + family + ' / ' + subset);
-    const buf = Buffer.from(dataUrl[2], 'base64');
-    fs.writeFileSync(path.join(fontsDir, file), buf);
+    fs.writeFileSync(path.join(fontsDir, file), Buffer.from(dataUrl[2], 'base64'));
     return rule.replace(dataUrl[0], 'url(fonts/' + file + ')');
   });
-  // The remaining @font-face rules are small enough to leave readable.
   return '<style' + attrs + '>' + out + '</style>';
 });
 
 // 2. Scripts: extract ELK, minify everything inline.
 const elkFile = 'elk.bundled.js';
-const elkHashes = [];
 let elkRaw = 0, elkMin = 0;
-const scriptRe = /<script([^>]*)>([\s\S]*?)<\/script>/gi;
-const pending = [];
-html = html.replace(scriptRe, (full, attrs, body) => {
-  if (/\ssrc\s*=/.test(attrs)) return full; // already external
-  if (/^\s*$/.test(body)) return full;
-  pending.push({ attrs, body });
-  return '\u0000SCRIPT' + (pending.length - 1) + '\u0000';
+const jobs = [];
+html = replaceScripts(html, (attrs, body) => {
+  if (/\ssrc\s*=/.test(attrs) || /^\s*$/.test(body)) return '<script' + attrs + '>' + body + '</script>';
+  jobs.push({ attrs, body });
+  return '\u0000SCRIPT' + (jobs.length - 1) + '\u0000';
 });
 const minifyOpts = { ecma: 2020, compress: { passes: 2 }, mangle: true, format: { comments: false } };
 const results = [];
-for (let i = 0; i < pending.length; i++) {
-  const { attrs, body } = pending[i];
+for (const { attrs, body } of jobs) {
   const result = await terser.minify(body, minifyOpts);
   if (result.error) throw result.error;
-  let code = result.code;
   // Same escaping the page builder uses so a string can never close the script block.
-  code = code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--');
+  const code = result.code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '\\x3C!--');
   if (body.length > 500000 && body.includes('ELK')) {
     elkRaw = body.length; elkMin = code.length;
     fs.writeFileSync(path.join(mapDir, elkFile), code);
     const digest = sha256B64(Buffer.from(code, 'utf8'));
-    elkHashes.push(digest);
     results.push('<script src="' + elkFile + '" integrity="sha256-' + digest + '"></script>');
   } else {
     results.push('<script' + attrs + '>' + code + '</script>');
@@ -96,27 +130,25 @@ if (lightningcss) {
 
 // 4. Recompute CSP: inline script hashes in document order, plus the external ELK hash.
 const hashes = [];
-html = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi, (full, attrs, body) => {
-  if (/\ssrc\s*=/.test(attrs)) {
-    const integrity = /integrity="sha256-([^"]+)"/.exec(attrs);
+for (const block of scriptBlocks(html)) {
+  if (/\ssrc\s*=/.test(block.attrs)) {
+    const integrity = /integrity="sha256-([^"]+)"/.exec(block.attrs);
     if (integrity) hashes.push(integrity[1]);
-    return full;
+  } else if (block.body.trim()) {
+    hashes.push(hashScript(block.body));
   }
-  if (body.trim()) hashes.push(hashScript(body));
-  return full;
-});
+}
 const scriptSrc = hashes.map((h) => "'sha256-" + h + "'").join(' ') || "'none'";
 const policy = "default-src 'none'; script-src " + scriptSrc + "; style-src 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'";
 html = html.replace(/<meta http-equiv="Content-Security-Policy"([^>]*?) content="[^"]*">/, '<meta http-equiv="Content-Security-Policy"$1 content="' + policy + '">');
 
 fs.writeFileSync(pagePath, html, 'utf8');
 const afterRaw = Buffer.byteLength(html);
-const afterGzip = await stat();
-const elkBytes = fs.statSync(path.join(mapDir, elkFile)).size;
+const afterGzip = zlib.gzipSync(html).length;
 console.log(JSON.stringify({
   html: { raw: [before.raw, afterRaw], gzip: [before.gzip, afterGzip] },
   elk: { raw: [elkRaw, elkMin] },
-  elkFileBytes: elkBytes,
+  elkFileBytes: fs.statSync(path.join(mapDir, elkFile)).size,
   fontFiles: Object.values(FONT_FILES).flatMap((s) => Object.values(s)).map((f) => [f, fs.statSync(path.join(fontsDir, f)).size]),
   hashes: hashes.length,
 }, null, 2));
