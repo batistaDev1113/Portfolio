@@ -1,6 +1,6 @@
 # Feature: Lighthouse CI badge auto-published from main
 
-Branch: `batistadev1113-issue-9` · Delivery: `single-pr` · Test runner: Jest (`npm test -- --watchAll=false`), Playwright (`npm run test:e2e`)
+Branch: `batistadev1113-lighthouse-badge` · Delivery: `single-pr` · Test runner: Jest (`npm test -- --watchAll=false`), Playwright (`npm run test:e2e`)
 
 Objective: publish a verifiable Lighthouse score for the live site from CI on `main` and surface it on the portfolio case study, so the score is claimed from evidence rather than a hand-copied number.
 
@@ -26,10 +26,10 @@ S6. The project case study route renders the published badge (S4 + S5) beneath t
 
 | ID | Spec | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1, S2, S3 | inline | done | `.github/workflows/lighthouse.yml` created |
+| T1 | S1, S2, S3 | inline | done | `.github/workflows/lighthouse.yml` + `scripts/generate-lighthouse-badge.mjs`; verified locally: LHCI collect → `98 \| 100 \| 100 \| 100`, color `brightgreen` |
 | T2 | S4 | inline | done | 8/8 tests pass |
 | T3 | S5, S6 | inline | done | `data/projects.json`, page render, types compile |
-| T4 | S1-S6 | inline | done | Full Jest suite passes (48/48); lint, typecheck, build pass |
+| T4 | S1-S6 | inline | done | Full Jest suite passes (48/48); workflow corrected to produce actual badge JSON; lint/typecheck clean |
 
 ## Log
 
@@ -44,3 +44,5 @@ L4. Scope decision: of the four "What I'd Improve Next" items, the user selected
 L5. Scope note: the badge is published as a Shields.io endpoint JSON so the score is machine-verifiable from the repository without adding an external badge service account. The prior `LighthouseBadge` static numbers stay as-is; the published badge is additive.
 
 L6. Clarification recorded during planning: `AGENTS.md` forbids weakening gates or contacting production without approval, so the workflow reads the public production URL only and never writes to the deployment.
+
+L7. Workflow correction: `lhci autorun` with `--upload.target=temporary-public-storage` never writes `public/lighthouse/latest.json` to disk, so the artifact upload step referenced a file that did not exist. Fixed by switching to `--upload.target=filesystem`, adding `scripts/generate-lighthouse-badge.mjs` to read `.lighthouseci/lhr-*.json` and emit the Shields.io endpoint JSON, then uploading the generated artifact. Verified locally (scores `98 | 100 | 100 | 100` → `brightgreen`). Publishing the JSON to the `badge-data` branch (so the Shields.io URL resolves live) is deliberately out of scope: it requires `contents: write` and an explicit push decision.

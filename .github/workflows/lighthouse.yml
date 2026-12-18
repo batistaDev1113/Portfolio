@@ -35,7 +35,10 @@ jobs:
       - name: Run Lighthouse CI
         env:
           LHCI_URL: ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}
-        run: npx @lhci/cli@latest autorun --collect.url=$LHCI_URL --upload.target=temporary-public-storage
+        run: npx @lhci/cli@latest autorun --collect.url=$LHCI_URL --upload.target=filesystem
+
+      - name: Generate Shields.io badge JSON
+        run: node scripts/generate-lighthouse-badge.mjs
 
       - name: Upload badge artifact
         uses: actions/upload-artifact@v4
