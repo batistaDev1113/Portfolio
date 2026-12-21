@@ -35,7 +35,7 @@
     ],
     "outcome": "Lighthouse (audited on the live site) - Desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; Mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Agentic Browsing 100 means the site ships llms.txt plus a clean, parseable accessibility tree and schema so AI agents can browse it. Accessibility kept AA-clean while the hero renders text that doesn't wait on JS hydration.",
     "lighthouseBadgeUrl": "https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbatistaDev1113%2FPortfolio%2Fbadge-data%2Flighthouse%2Fbadge.json",
-    "lighthouseReportUrl": "https://github.com/batistaDev1113/Portfolio/actions/workflows/lighthouse.yml",
+    "lighthouseReportUrl": "https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile",
     "improvements": [
       "Add a Lighthouse CI badge auto-published from the main branch so the score is verifiable, not just claimed.",
       "Extract the design tokens into a shared package so a second product site reuses the same system.",

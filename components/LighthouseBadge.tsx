@@ -9,7 +9,7 @@ type LighthouseBadgeProps = {
   agenticBrowsing?: number;
   /** URL of a published CI badge (Shields.io JSON or PNG). Renders an <img> when provided. */
   badgeUrl?: string;
-  /** URL to the full Lighthouse CI report (e.g., GitHub Actions workflow or LHCI report). When provided, the entire badge becomes a link. */
+  /** URL to the full Lighthouse report. When provided, the entire badge becomes a link. */
   reportUrl?: string;
 };
 
@@ -79,7 +79,7 @@ const LighthouseBadge = ({
         target='_blank'
         rel='noopener noreferrer'
         className='inline-flex items-center gap-2 rounded-lg border border-ink-300 px-5 py-3 text-sm font-semibold text-ink-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-500 hover:text-primary-600 dark:border-ink-700 dark:text-ink-300 dark:hover:text-primary-300'
-        aria-label='View full Lighthouse CI report'
+        aria-label='View Lighthouse report in PageSpeed Insights'
       >
         {badgeContent}
         <FaExternalLinkAlt className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />

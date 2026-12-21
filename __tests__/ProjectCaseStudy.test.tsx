@@ -30,10 +30,17 @@ describe('Project case study architecture map', () => {
       params: Promise.resolve({ slug: 'portfolio' }),
     });
     render(page);
+    const reportLink = screen.getByRole('link', {
+      name: /view Lighthouse report in PageSpeed Insights/i,
+    });
     const img = screen.getByRole('img', {
       name: /published lighthouse result/i,
     });
     expect(img.getAttribute('src')).toBe(portfolioBadgeUrl);
+    expect(reportLink.getAttribute('href')).toBe(
+      'https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile'
+    );
+    expect(reportLink.contains(img)).toBe(true);
   });
 
   test('projects without a published Lighthouse badge omit it', async () => {
