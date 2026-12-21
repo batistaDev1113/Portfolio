@@ -1,0 +1,68 @@
+name: lighthouse
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      PROD_URL:
+        description: 'Production URL to audit (default: https://yuniorbatista.com)'
+        required: false
+        default: 'https://yuniorbatista.com'
+        type: string
+
+# Explicit zero-permissions block.  Default would over-grant (contents: read,
+# pull-requests: read/write, etc.) and silently activate if any future
+# step adds a `uses:` action.
+permissions: {}
+
+jobs:
+  lighthouse:
+    name: Lighthouse CI audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Lighthouse CI
+        id: lhci
+        env:
+          LHCI_URL: ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}
+        run: |
+          npx @lhci/cli@latest autorun \
+            --collect.url=$LHCI_URL \
+            --upload.target=temporary-public-storage \
+            2>&1 | tee lhci-output.txt
+          # Extract the report URL from LHCI output
+          REPORT_URL=$(grep -o 'https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/[^ ]*' lhci-output.txt | head -1)
+          echo "report_url=$REPORT_URL" >> $GITHUB_OUTPUT
+          echo "LHCI Report URL: $REPORT_URL"
+
+      - name: Generate Shields.io badge JSON
+        run: node scripts/generate-lighthouse-badge.mjs
+
+      - name: Upload badge artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-badge
+          path: public/lighthouse/latest.json
+
+      - name: Save report URL for reference
+        run: |
+          echo "LHCI_REPORT_URL=${{ steps.lhci.outputs.report_url }}" >> $GITHUB_ENV
+
+      - name: Post report URL to workflow summary
+        if: steps.lhci.outputs.report_url != ''
+        run: |
+          echo "### Lighthouse CI Report" >> $GITHUB_STEP_SUMMARY
+          echo "[View full LHCI report](${{ steps.lhci.outputs.report_url }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Audited URL:** ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}" >> $GITHUB_STEP_SUMMARY

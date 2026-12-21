@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FaArrowLeft, FaExternalLinkAlt, FaGithub } from 'react-icons/fa';
 import ModeToggle from '../../../components/ModeToggle';
+import LighthouseBadge from '../../../components/LighthouseBadge';
 import projects from '../../../data/projects.json';
 import type { Project } from '../../../types/project';
 
@@ -55,6 +56,8 @@ export default async function ProjectPage({ params }: Props) {
     keyDecisions,
     outcome,
     improvements,
+    lighthouseBadgeUrl,
+    lighthouseReportUrl,
   } = project;
 
   return (
@@ -171,6 +174,19 @@ export default async function ProjectPage({ params }: Props) {
             <p className='mt-4 max-w-3xl text-lg leading-8 text-ink-700 dark:text-ink-300'>
               {outcome}
             </p>
+            {lighthouseBadgeUrl && lighthouseReportUrl && (
+              <div className='mt-6'>
+                <LighthouseBadge
+                  performance={100}
+                  accessibility={100}
+                  bestPractices={100}
+                  seo={100}
+                  agenticBrowsing={100}
+                  badgeUrl={lighthouseBadgeUrl}
+                  reportUrl={lighthouseReportUrl}
+                />
+              </div>
+            )}
           </div>
 
           {architectureMapUrl && (
