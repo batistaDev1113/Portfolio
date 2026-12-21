@@ -175,16 +175,17 @@ export default async function ProjectPage({ params }: Props) {
               {outcome}
             </p>
             {lighthouseBadgeUrl && lighthouseReportUrl && (
-              <p className='mt-6'>
+              <div className='mt-6'>
                 <LighthouseBadge
                   performance={100}
                   accessibility={100}
                   bestPractices={100}
                   seo={100}
+                  agenticBrowsing={100}
                   badgeUrl={lighthouseBadgeUrl}
                   reportUrl={lighthouseReportUrl}
                 />
-              </p>
+              </div>
             )}
           </div>
 

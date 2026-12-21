@@ -37,7 +37,6 @@
     "lighthouseBadgeUrl": "https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbatistaDev1113%2FPortfolio%2Fbadge-data%2Flighthouse%2Fbadge.json",
     "lighthouseReportUrl": "https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile",
     "improvements": [
-      "Add a Lighthouse CI badge auto-published from the main branch so the score is verifiable, not just claimed.",
       "Extract the design tokens into a shared package so a second product site reuses the same system.",
       "Add Playwright E2E coverage for contact form rate-limit behavior (429 after 5 requests per IP per hour).",
       "Add a test asserting /resume.pdf permanently redirects to /Yunior-Batista-Resume.pdf."

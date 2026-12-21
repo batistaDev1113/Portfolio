@@ -46,9 +46,10 @@ const perf = Math.round(categories.performance.score * 100);
 const a11y = Math.round(categories.accessibility.score * 100);
 const bestPractices = Math.round(categories['best-practices'].score * 100);
 const seo = Math.round(categories.seo.score * 100);
+const agenticBrowsing = Math.round(categories['agentic-browsing'].score * 100);
 
 // Derive color from minimum score
-const minScore = Math.min(perf, a11y, bestPractices, seo);
+const minScore = Math.min(perf, a11y, bestPractices, seo, agenticBrowsing);
 let color;
 if (minScore >= 95) color = 'brightgreen';
 else if (minScore >= 90) color = 'green';
@@ -60,7 +61,7 @@ else color = 'red';
 const badgeData = {
   schemaVersion: 1,
   label: 'lighthouse',
-  message: `Perf ${perf} · A11y ${a11y} · BP ${bestPractices} · SEO ${seo}`,
+  message: `Perf ${perf} · A11y ${a11y} · BP ${bestPractices} · SEO ${seo} · Agentic ${agenticBrowsing}`,
   color,
 };
 
@@ -68,4 +69,4 @@ const outputPath = 'public/lighthouse/latest.json';
 mkdirSync('public/lighthouse', { recursive: true });
 writeFileSync(outputPath, JSON.stringify(badgeData, null, 2));
 console.log(`✓ Generated Shields.io badge JSON at ${outputPath}`);
-console.log(`  Scores: perf=${perf} a11y=${a11y} bp=${bestPractices} seo=${seo} → color=${color}`);
+console.log(`  Scores: perf=${perf} a11y=${a11y} bp=${bestPractices} seo=${seo} agentic=${agenticBrowsing} → color=${color}`);

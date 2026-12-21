@@ -41,6 +41,21 @@ describe('Project case study architecture map', () => {
       'https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile'
     );
     expect(reportLink.contains(img)).toBe(true);
+    expect(reportLink.closest('p')).toBeNull();
+    expect(screen.getByTitle('Agentic browsing: 100/100')).toBeTruthy();
+  });
+
+  test('does not list the completed Lighthouse badge improvement', async () => {
+    const page = await ProjectPage({
+      params: Promise.resolve({ slug: 'portfolio' }),
+    });
+    render(page);
+    expect(
+      screen.queryByText(/Add a Lighthouse CI badge auto-published/i)
+    ).toBeNull();
+    expect(
+      screen.getByText(/Extract the design tokens into a shared package/i)
+    ).toBeTruthy();
   });
 
   test('projects without a published Lighthouse badge omit it', async () => {
