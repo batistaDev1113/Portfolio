@@ -1,5 +1,6 @@
 // Type: Layout
 import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import type { Metadata } from 'next';
 import { FC, ReactNode } from 'react';
@@ -128,6 +129,7 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => {
         <ThemeProvider>{children}</ThemeProvider>
         <ResumeChatbot />
         <VercelAnalytics />
+        <SpeedInsights />
       </body>
     </html>
   );
