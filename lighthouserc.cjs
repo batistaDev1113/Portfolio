@@ -1,11 +1,13 @@
 const auditUrl = process.env.LHCI_URL || 'http://127.0.0.1:3000/';
+const startLocalServer =
+  process.env.LHCI_START_SERVER === 'true' || !process.env.LHCI_URL;
 
 module.exports = {
   ci: {
     collect: {
       url: [auditUrl],
       numberOfRuns: 1,
-      ...(process.env.LHCI_URL
+      ...(!startLocalServer
         ? {}
         : {
             startServerCommand:

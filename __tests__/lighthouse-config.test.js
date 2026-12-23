@@ -3,6 +3,7 @@ const { resolve } = require('node:path');
 
 describe('Lighthouse CI budget', () => {
   const originalAuditUrl = process.env.LHCI_URL;
+  const originalStartServer = process.env.LHCI_START_SERVER;
 
   afterEach(() => {
     jest.resetModules();
@@ -10,6 +11,11 @@ describe('Lighthouse CI budget', () => {
       delete process.env.LHCI_URL;
     } else {
       process.env.LHCI_URL = originalAuditUrl;
+    }
+    if (originalStartServer === undefined) {
+      delete process.env.LHCI_START_SERVER;
+    } else {
+      process.env.LHCI_START_SERVER = originalStartServer;
     }
   });
 
@@ -36,6 +42,17 @@ describe('Lighthouse CI budget', () => {
     expect(config.collect.startServerCommand).toBeUndefined();
   });
 
+  test('starts a local server when a CLI URL and server startup are explicit', () => {
+    process.env.LHCI_URL = 'http://127.0.0.1:3000/';
+    process.env.LHCI_START_SERVER = 'true';
+    const config = loadConfig();
+
+    expect(config.collect.url).toEqual(['http://127.0.0.1:3000/']);
+    expect(config.collect.startServerCommand).toBe(
+      'npm run start -- --hostname 127.0.0.1 --port 3000'
+    );
+  });
+
   test('fails the audit when performance or layout-shift budgets regress', () => {
     const config = loadConfig();
 
@@ -57,6 +74,9 @@ describe('Lighthouse CI budget', () => {
 
     expect(workflow).toContain(
       'echo "audited_url=${LHCI_URL:-http://127.0.0.1:3000/}" >> "$GITHUB_OUTPUT"'
+    );
+    expect(workflow).toContain(
+      'npx @lhci/cli@latest autorun --collect.url="${LHCI_URL:-http://127.0.0.1:3000/}" 2>&1 | tee lhci-output.txt'
     );
     expect(workflow).toContain(
       'echo "**Audited URL:** ${{ steps.lhci.outputs.audited_url }}" >> $GITHUB_STEP_SUMMARY'

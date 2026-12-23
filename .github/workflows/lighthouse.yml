@@ -43,9 +43,10 @@ jobs:
         # retain the live-site audit; workflow_dispatch accepts PROD_URL.
         env:
           LHCI_URL: ${{ github.event_name == 'push' && 'https://yuniorbatista.com' || inputs.PROD_URL }}
+          LHCI_START_SERVER: ${{ github.event_name == 'pull_request' }}
         run: |
           set -o pipefail
-          npx @lhci/cli@latest autorun 2>&1 | tee lhci-output.txt
+          npx @lhci/cli@latest autorun --collect.url="${LHCI_URL:-http://127.0.0.1:3000/}" 2>&1 | tee lhci-output.txt
           # Extract the report URL only after the audit and assertions pass.
           REPORT_URL=$(grep -o 'https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/[^ ]*' lhci-output.txt | head -1)
           echo "audited_url=${LHCI_URL:-http://127.0.0.1:3000/}" >> "$GITHUB_OUTPUT"
