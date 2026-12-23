@@ -1,10 +1,10 @@
 // Type: Layout
-import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import type { Metadata } from 'next';
 import { FC, ReactNode } from 'react';
 import ResumeChatbot from '../components/ResumeChatbot';
 import ThemeProvider from '../components/ThemeProvider';
+import ObservabilityBoundary from '../components/ObservabilityBoundary';
 import './styles/globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -127,9 +127,7 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => {
         </a>
         <ThemeProvider>{children}</ThemeProvider>
         <ResumeChatbot />
-        {/* Vercel rewrites this endpoint only on its platform. Avoid a local
-            production-build 404 and MIME error while retaining Vercel analytics. */}
-        {process.env.VERCEL ? <VercelAnalytics /> : null}
+        <ObservabilityBoundary />
       </body>
     </html>
   );

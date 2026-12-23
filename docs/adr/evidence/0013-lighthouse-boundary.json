@@ -1,0 +1,131 @@
+{
+  "unit": "Three-run median of synthetic mobile runs; not real-user measurements or p75",
+  "baselineSource": "Full-client Hero/Project restored from 1af74d7e in a temporary d3d48499 worktree; same availability CTA retained to match the tested application",
+  "isolatedSource": "Exact theme-image-island implementation from d3d48499",
+  "nodeVersion": "22.22.2",
+  "nextVersion": "16.5.3",
+  "lighthouseVersion": "13.9.0",
+  "collectCommand": "npx @lhci/cli@latest autorun --collect.url=http://127.0.0.1:3000/ --collect.startServerCommand=\"npm run start -- --hostname 127.0.0.1 --port 3000\" --collect.startServerReadyPattern=\"Ready in\" --collect.numberOfRuns=3 --collect.settings.formFactor=mobile --upload.target=filesystem",
+  "configuration": {
+    "formFactor": "mobile",
+    "screenEmulation": {
+      "mobile": true,
+      "width": 412,
+      "height": 823,
+      "deviceScaleFactor": 1.75,
+      "disabled": false
+    },
+    "throttlingMethod": "simulate",
+    "throttling": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.56,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  "runs": [
+    {
+      "phase": "fullClient",
+      "file": "lhr-1798052543341-211900.json",
+      "sha256": "B45681DA0EFF0DDCFCED43C69CE6CF268CFEC5A9C18FEC1063B09E07C5B43959",
+      "fetchTime": "2026-12-23T19:02:16.287Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 100,
+      "lcpMs": 996,
+      "totalBlockingTimeMs": 50,
+      "cls": 0,
+      "unusedJsBytes": 27382,
+      "totalTransferBytes": 388189
+    },
+    {
+      "phase": "fullClient",
+      "file": "lhr-1798052553155-685800.json",
+      "sha256": "B340F5021286515DD4DD831A487B91C83D02AC95AE6ABBD5AC5E69C949726557",
+      "fetchTime": "2026-12-23T19:02:27.094Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 100,
+      "lcpMs": 918,
+      "totalBlockingTimeMs": 44,
+      "cls": 0,
+      "unusedJsBytes": 27527,
+      "totalTransferBytes": 388186
+    },
+    {
+      "phase": "fullClient",
+      "file": "lhr-1798052563052-619500.json",
+      "sha256": "6E7E4085305D3723752B39296D19591C332C5F9E0E267FDDCE800361170759D8",
+      "fetchTime": "2026-12-23T19:02:36.123Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 94,
+      "lcpMs": 920,
+      "totalBlockingTimeMs": 285,
+      "cls": 0,
+      "unusedJsBytes": 27527,
+      "totalTransferBytes": 388186
+    },
+    {
+      "phase": "isolatedClient",
+      "file": "lhr-1798052650317-495600.json",
+      "sha256": "5E1AD52403D1414D9CA1831B392B0C8A77A2B89BE5083A64EC0E1B4E481D57E8",
+      "fetchTime": "2026-12-23T19:04:03.725Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 100,
+      "lcpMs": 940,
+      "totalBlockingTimeMs": 38,
+      "cls": 0,
+      "unusedJsBytes": 27610,
+      "totalTransferBytes": 379123
+    },
+    {
+      "phase": "isolatedClient",
+      "file": "lhr-1798052660392-403200.json",
+      "sha256": "154DF0F10D6F2F72DCC231BD92F6D5FDE603505F5A24057124F2654BF6632E86",
+      "fetchTime": "2026-12-23T19:04:14.534Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 100,
+      "lcpMs": 919,
+      "totalBlockingTimeMs": 36,
+      "cls": 0,
+      "unusedJsBytes": 27610,
+      "totalTransferBytes": 379123
+    },
+    {
+      "phase": "isolatedClient",
+      "file": "lhr-1798052670282-716900.json",
+      "sha256": "35778CDAA79F42DF2F5A6BF5A529E167B51007DED2D2652451DEFBD7E5E7FD2F",
+      "fetchTime": "2026-12-23T19:04:23.595Z",
+      "requestedUrl": "http://127.0.0.1:3000/",
+      "performancePercent": 99,
+      "lcpMs": 919,
+      "totalBlockingTimeMs": 115,
+      "cls": 0,
+      "unusedJsBytes": 27610,
+      "totalTransferBytes": 379123
+    }
+  ],
+  "summary": {
+    "fullClient": {
+      "performancePercent": 100,
+      "lcpMs": 920,
+      "totalBlockingTimeMs": 50,
+      "cls": 0,
+      "unusedJsBytes": 27527,
+      "totalTransferBytes": 388186
+    },
+    "isolatedClient": {
+      "performancePercent": 100,
+      "lcpMs": 919,
+      "totalBlockingTimeMs": 38,
+      "cls": 0,
+      "unusedJsBytes": 27610,
+      "totalTransferBytes": 379123
+    }
+  },
+  "sourceCommits": {
+    "worktreeBase": "d3d48499c0dfb8aac7e3a4f6b84c4a715fff5b66",
+    "fullClientSource": "1af74d7e81bea646b844d0430e8a568fa4b684e1",
+    "isolatedClientSource": "d3d48499c0dfb8aac7e3a4f6b84c4a715fff5b66"
+  }
+}

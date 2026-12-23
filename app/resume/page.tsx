@@ -6,6 +6,8 @@ import ModeToggle from '../../components/ModeToggle';
 const resumeTitle = 'Yunior Batista — Senior Software Engineer';
 const resumeDescription =
   'Accessible resume for Yunior Batista, a Senior Software Engineer with 8+ years of experience in software architecture, technical leadership, and product engineering.';
+const resumeContactLinkClass =
+  'rounded-sm text-primary-600 underline underline-offset-4 transition-colors hover:text-primary-700 dark:text-primary-300 dark:hover:text-primary-200';
 
 export const metadata: Metadata = {
   title: resumeTitle,
@@ -78,12 +80,38 @@ export default function ResumePage() {
           <p className='text-base text-ink-700 dark:text-ink-300'>
             Software Architecture | Technical Leadership | Product Engineering
           </p>
-          <p className='text-sm text-ink-700 dark:text-ink-300'>
-            Kissimmee, FL | 407-785-5587 | yuniorbatista1113@gmail.com
-          </p>
-          <p className='text-sm text-ink-700 dark:text-ink-300'>
-            linkedin.com/in/yunior-profile | yuniorbatista.com
-          </p>
+          <address className='space-y-1 text-sm not-italic text-ink-700 dark:text-ink-300'>
+            <p>Kissimmee, FL</p>
+            <p>
+              <a href='tel:+14077855587' className={resumeContactLinkClass}>
+                407-785-5587
+              </a>
+              {' | '}
+              <a
+                href='mailto:yuniorbatista1113@gmail.com'
+                className={resumeContactLinkClass}
+              >
+                yuniorbatista1113@gmail.com
+              </a>
+            </p>
+            <p>
+              <a
+                href='https://www.linkedin.com/in/yunior-profile/'
+                target='_blank'
+                rel='noopener noreferrer'
+                className={resumeContactLinkClass}
+              >
+                linkedin.com/in/yunior-profile
+              </a>
+              {' | '}
+              <a
+                href='https://www.yuniorbatista.com/'
+                className={resumeContactLinkClass}
+              >
+                yuniorbatista.com
+              </a>
+            </p>
+          </address>
           <p className='text-sm text-ink-600 dark:text-ink-400'>
             Prefer a printable document? Use Download PDF above for the
             formatted resume.

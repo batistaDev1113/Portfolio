@@ -8,6 +8,8 @@
 // surfaces as a CI failure on this spec without needing human-in-the-loop
 // verification.
 //
+// The local build must not request Vercel-only observability scripts.
+//
 // Three primary assertions:
 //   1. bio 2-paragraph visibility — `whitespace-pre-line` + literal `\n\n`
 //      in the template literal must render as a visible blank line AND both
@@ -19,7 +21,7 @@
 //   3. pageerror / console.error capture — zero uncaught exceptions OR
 //      console.error messages during the full page lifecycle (catches
 //      hydration mismatches + Next.js dev/prod drifts + 4xx/5xx network
-//      errors on prerender payloads). Analytics mounts only on Vercel.
+//      errors on prerender payloads).
 //
 // Plus belt-and-suspenders sanity:
 //   - hero-section testid visible
@@ -42,6 +44,13 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Hero section: bio + title regression net', () => {
   test('renders correctly with zero console errors', async ({ page }) => {
+    const observabilityRequests = [];
+    page.on('request', (request) => {
+      if (/\/_vercel\/(insights|speed-insights)\//.test(request.url())) {
+        observabilityRequests.push(request.url());
+      }
+    });
+
     // ---- 3. pageerror / console-error regression net ----
     // Capture every error during the entire page lifecycle.
     const errors = [];
@@ -50,7 +59,7 @@ test.describe('Hero section: bio + title regression net', () => {
       if (msg.type() === 'error') {
         const text = msg.text();
         const locationUrl = msg.location()?.url ?? '';
-        // Only ignore a missing favicon response. Analytics is asserted clean.
+        // Only ignore a missing favicon response. Observability is asserted clean.
         if (locationUrl.endsWith('/favicon.ico')) {
           return;
         }
@@ -122,7 +131,13 @@ test.describe('Hero section: bio + title regression net', () => {
     const resumeLink = heroSection.getByRole('link', { name: 'View Resume' });
     await expect(resumeLink).toHaveAttribute('href', '/resume');
 
+    const contactLink = heroSection.getByRole('link', {
+      name: 'Contact Yunior about new opportunities',
+    });
+    await expect(contactLink).toHaveAttribute('href', '#contact');
+
     // ---- 3. assert zero captured errors ----
+    expect(observabilityRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
 });

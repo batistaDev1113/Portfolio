@@ -19,7 +19,8 @@
     "hygiene:branches": "node scripts/check-branch-clean.mjs",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
-    "test": "jest --watch",
+    "test": "jest",
+    "test:watch": "jest --watch",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "openui:spec": "npx @openuidev/cli@latest generate lib/openui.tsx --spec --out lib/openui.spec.json"
@@ -33,6 +34,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@upstash/redis": "^1.41.1",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "ai": "^7.0.84",
     "babel-plugin-react-compiler": "^1.0.0",
     "next": "^16.3.5",
