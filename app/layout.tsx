@@ -1,11 +1,10 @@
 // Type: Layout
-import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import type { Metadata } from 'next';
 import { FC, ReactNode } from 'react';
 import ResumeChatbot from '../components/ResumeChatbot';
 import ThemeProvider from '../components/ThemeProvider';
+import ObservabilityBoundary from '../components/ObservabilityBoundary';
 import './styles/globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -128,8 +127,7 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => {
         </a>
         <ThemeProvider>{children}</ThemeProvider>
         <ResumeChatbot />
-        <VercelAnalytics />
-        <SpeedInsights />
+        <ObservabilityBoundary />
       </body>
     </html>
   );

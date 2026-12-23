@@ -8,9 +8,7 @@
 // surfaces as a CI failure on this spec without needing human-in-the-loop
 // verification.
 //
-// Filter in this spec: ignores known-environmental console.error noise from
-// `@vercel/analytics` injecting `/_vercel/insights/script.js`. See the
-// page.on('console', ...) listener below for the rationale + future-extension guide.
+// The local build must not request Vercel-only observability scripts.
 //
 // Three primary assertions:
 //   1. bio 2-paragraph visibility — `whitespace-pre-line` + literal `\n\n`
@@ -24,18 +22,6 @@
 //      console.error messages during the full page lifecycle (catches
 //      hydration mismatches + Next.js dev/prod drifts + 4xx/5xx network
 //      errors on prerender payloads).
-//      Note: known-environmental noise from `@vercel/analytics` is
-//      filtered at the console-error listener below (the only error
-//      observed on the first CI run was `/_vercel/insights/script.js`
-//      404, see `page.on('console')`).  Vercel's edge rewrites that URL
-//      only on Vercel deploys; on `npm run start` (local + GitHub Actions
-//      runners) it 404s with text/html MIME type from Next.js's 404
-//      fallback.  This is documented behavior of @vercel/analytics, NOT
-//      a regression in our code.  Filter at the listener -- do NOT
-//      disable the analytics package globally (that would silently
-//      regress the prod observability surface).  Future contributors
-//      adding new known-environmental noise should ADD to the filter, not
-//      remove it. Speed Insights is stubbed at its script URL below instead.
 //
 // Plus belt-and-suspenders sanity:
 //   - hero-section testid visible
@@ -58,15 +44,12 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Hero section: bio + title regression net', () => {
   test('renders correctly with zero console errors', async ({ page }) => {
-    // Vercel serves this script at the edge; `next start` does not.
-    let speedInsightsRequested = false;
-    await page.route(
-      'http://localhost:3000/_vercel/speed-insights/script.js',
-      async (route) => {
-        speedInsightsRequested = true;
-        await route.fulfill({ contentType: 'application/javascript', body: '' });
+    const observabilityRequests = [];
+    page.on('request', (request) => {
+      if (/\/_vercel\/(insights|speed-insights)\//.test(request.url())) {
+        observabilityRequests.push(request.url());
       }
-    );
+    });
 
     // ---- 3. pageerror / console-error regression net ----
     // Capture every error during the entire page lifecycle.
@@ -76,21 +59,7 @@ test.describe('Hero section: bio + title regression net', () => {
       if (msg.type() === 'error') {
         const text = msg.text();
         const locationUrl = msg.location()?.url ?? '';
-        // Filter known-environmental noise from `@vercel/analytics`:
-        // /_vercel/insights/script.js is rewritten by Vercel's edge to a
-        // real CDN script in production deploys, but 404s (text/html MIME
-        // type) on `npm run start` against any non-Vercel host = our local
-        // + CI setup. Both `Failed to load resource` (Chrome resource
-        // loader) AND `Refused to execute script ... MIME type` (Chrome
-        // script loader) errors include `/_vercel/insights` as a substring,
-        // so a single filter is sufficient. Real regressions on a future
-        // PROD build (where /_vercel/insights is rewritten) would be
-        // unaffected.
-        if (
-          text.includes('/_vercel/insights') ||
-          locationUrl.includes('/_vercel/insights') ||
-          locationUrl.endsWith('/favicon.ico')
-        ) {
+        if (locationUrl.endsWith('/favicon.ico')) {
           return;
         }
         const detail = locationUrl ? `${text} (${locationUrl})` : text;
@@ -161,8 +130,13 @@ test.describe('Hero section: bio + title regression net', () => {
     const resumeLink = heroSection.getByRole('link', { name: 'View Resume' });
     await expect(resumeLink).toHaveAttribute('href', '/resume');
 
+    const contactLink = heroSection.getByRole('link', {
+      name: 'Contact Yunior about new opportunities',
+    });
+    await expect(contactLink).toHaveAttribute('href', '#contact');
+
     // ---- 3. assert zero captured errors ----
-    expect(speedInsightsRequested).toBe(true);
+    expect(observabilityRequests).toEqual([]);
     expect(errors).toEqual([]);
   });
 });
