@@ -6,7 +6,7 @@ module.exports = {
   ci: {
     collect: {
       url: [auditUrl],
-      numberOfRuns: 1,
+      numberOfRuns: 3,
       ...(!startLocalServer
         ? {}
         : {
@@ -20,8 +20,14 @@ module.exports = {
     },
     assert: {
       assertions: {
-        'categories:performance': ['error', { minScore: 0.9 }],
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.01 }],
+        'categories:performance': [
+          'error',
+          { minScore: 0.9, aggregationMethod: 'median-run' },
+        ],
+        'cumulative-layout-shift': [
+          'error',
+          { maxNumericValue: 0.01, aggregationMethod: 'median' },
+        ],
       },
     },
     upload: {

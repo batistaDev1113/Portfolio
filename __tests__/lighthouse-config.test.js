@@ -28,6 +28,7 @@ describe('Lighthouse CI budget', () => {
     const config = loadConfig();
 
     expect(config.collect.url).toEqual(['http://127.0.0.1:3000/']);
+    expect(config.collect.numberOfRuns).toBe(3);
     expect(config.collect.startServerCommand).toBe(
       'npm run start -- --hostname 127.0.0.1 --port 3000'
     );
@@ -58,11 +59,11 @@ describe('Lighthouse CI budget', () => {
 
     expect(config.assert.assertions['categories:performance']).toEqual([
       'error',
-      { minScore: 0.9 },
+      { minScore: 0.9, aggregationMethod: 'median-run' },
     ]);
     expect(config.assert.assertions['cumulative-layout-shift']).toEqual([
       'error',
-      { maxNumericValue: 0.01 },
+      { maxNumericValue: 0.01, aggregationMethod: 'median' },
     ]);
   });
 
