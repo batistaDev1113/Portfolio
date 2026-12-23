@@ -1,3 +1,6 @@
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+
 describe('Lighthouse CI budget', () => {
   const originalAuditUrl = process.env.LHCI_URL;
 
@@ -44,5 +47,19 @@ describe('Lighthouse CI budget', () => {
       'error',
       { maxNumericValue: 0.01 },
     ]);
+  });
+
+  test('reports the effective URL for pull-request build audits', () => {
+    const workflow = readFileSync(
+      resolve(process.cwd(), '.github/workflows/lighthouse.yml'),
+      'utf8'
+    );
+
+    expect(workflow).toContain(
+      'echo "audited_url=${LHCI_URL:-http://127.0.0.1:3000/}" >> "$GITHUB_OUTPUT"'
+    );
+    expect(workflow).toContain(
+      'echo "**Audited URL:** ${{ steps.lhci.outputs.audited_url }}" >> $GITHUB_STEP_SUMMARY'
+    );
   });
 });

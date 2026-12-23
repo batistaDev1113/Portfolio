@@ -35,6 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description: project.description,
       url,
+      siteName: 'Yunior Batista',
+      locale: 'en_US',
       type: 'article',
       images: [
         {

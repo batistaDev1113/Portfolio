@@ -25,6 +25,8 @@ describe('route metadata', () => {
           title,
           description: project.description,
           url,
+          siteName: 'Yunior Batista',
+          locale: 'en_US',
           images: [
             {
               url: project.imageUrl,

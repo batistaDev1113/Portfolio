@@ -48,6 +48,7 @@ jobs:
           npx @lhci/cli@latest autorun 2>&1 | tee lhci-output.txt
           # Extract the report URL only after the audit and assertions pass.
           REPORT_URL=$(grep -o 'https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/[^ ]*' lhci-output.txt | head -1)
+          echo "audited_url=${LHCI_URL:-http://127.0.0.1:3000/}" >> "$GITHUB_OUTPUT"
           echo "report_url=$REPORT_URL" >> $GITHUB_OUTPUT
           echo "LHCI Report URL: $REPORT_URL"
 
@@ -70,4 +71,4 @@ jobs:
           echo "### Lighthouse CI Report" >> $GITHUB_STEP_SUMMARY
           echo "[View full LHCI report](${{ steps.lhci.outputs.report_url }})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Audited URL:** ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Audited URL:** ${{ steps.lhci.outputs.audited_url }}" >> $GITHUB_STEP_SUMMARY
