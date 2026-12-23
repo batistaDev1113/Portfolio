@@ -34,8 +34,8 @@
 //      a regression in our code.  Filter at the listener -- do NOT
 //      disable the analytics package globally (that would silently
 //      regress the prod observability surface).  Future contributors
-//      adding new known-environmental noise (e.g., `/_vercel/speed-insights/*`)
-//      should ADD to the filter, not remove it.
+//      adding new known-environmental noise should ADD to the filter, not
+//      remove it. Speed Insights is stubbed at its script URL below instead.
 //
 // Plus belt-and-suspenders sanity:
 //   - hero-section testid visible
@@ -58,6 +58,16 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Hero section: bio + title regression net', () => {
   test('renders correctly with zero console errors', async ({ page }) => {
+    // Vercel serves this script at the edge; `next start` does not.
+    let speedInsightsRequested = false;
+    await page.route(
+      'http://localhost:3000/_vercel/speed-insights/script.js',
+      async (route) => {
+        speedInsightsRequested = true;
+        await route.fulfill({ contentType: 'application/javascript', body: '' });
+      }
+    );
+
     // ---- 3. pageerror / console-error regression net ----
     // Capture every error during the entire page lifecycle.
     const errors = [];
@@ -152,6 +162,7 @@ test.describe('Hero section: bio + title regression net', () => {
     await expect(resumeLink).toHaveAttribute('href', '/resume');
 
     // ---- 3. assert zero captured errors ----
+    expect(speedInsightsRequested).toBe(true);
     expect(errors).toEqual([]);
   });
 });
