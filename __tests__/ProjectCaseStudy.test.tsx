@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, test } from '@jest/globals';
 import { cleanup, render, screen } from '@testing-library/react';
 import ProjectPage from '../app/projects/[slug]/page';
-import projects from '../data/projects.json';
-
-const portfolioBadgeUrl = projects.find((p) => p.slug === 'portfolio')
-  ?.lighthouseBadgeUrl;
+import lighthouse from '../data/lighthouse.json';
 
 afterEach(cleanup);
 
@@ -25,24 +22,22 @@ describe('Project case study architecture map', () => {
     ).toBeTruthy();
   });
 
-  test('portfolio case study shows the published Lighthouse badge', async () => {
+  test('portfolio case study shows the dated, linked audit snapshot', async () => {
     const page = await ProjectPage({
       params: Promise.resolve({ slug: 'portfolio' }),
     });
     render(page);
     const reportLink = screen.getByRole('link', {
-      name: /view Lighthouse report in PageSpeed Insights/i,
+      name: /View Lighthouse audit report/i,
     });
-    const img = screen.getByRole('img', {
-      name: /published lighthouse result/i,
-    });
-    expect(img.getAttribute('src')).toBe(portfolioBadgeUrl);
-    expect(reportLink.getAttribute('href')).toBe(
-      'https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile'
-    );
-    expect(reportLink.contains(img)).toBe(true);
-    expect(reportLink.closest('p')).toBeNull();
-    expect(screen.getByTitle('Agentic browsing: 100/100')).toBeTruthy();
+
+    expect(reportLink.getAttribute('href')).toBe(lighthouse.reportUrl);
+    expect(reportLink.getAttribute('target')).toBe('_blank');
+    expect(reportLink.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(
+      screen.getByTitle(`Perf: ${lighthouse.performance}/100`)
+    ).toBeTruthy();
+    expect(screen.getByText(/Mobile snapshot/)).toBeTruthy();
   });
 
   test('does not list the completed Lighthouse badge improvement', async () => {

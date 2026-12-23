@@ -3,8 +3,38 @@ import Link from 'next/link';
 import { FaArrowLeft, FaFileDownload } from 'react-icons/fa';
 import ModeToggle from '../../components/ModeToggle';
 
+const resumeTitle = 'Yunior Batista — Senior Software Engineer';
+const resumeDescription =
+  'Accessible resume for Yunior Batista, a Senior Software Engineer with 8+ years of experience in software architecture, technical leadership, and product engineering.';
+
 export const metadata: Metadata = {
-  title: 'Yunior Batista — Senior Software Engineer',
+  title: resumeTitle,
+  description: resumeDescription,
+  alternates: {
+    canonical: 'https://www.yuniorbatista.com/resume',
+  },
+  openGraph: {
+    title: resumeTitle,
+    description: resumeDescription,
+    url: 'https://www.yuniorbatista.com/resume',
+    siteName: 'Yunior Batista',
+    locale: 'en_US',
+    type: 'website',
+    images: [
+      {
+        url: '/og-preview',
+        width: 1200,
+        height: 630,
+        alt: 'Yunior Batista — Senior Frontend Engineer',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: resumeTitle,
+    description: resumeDescription,
+    images: ['/og-preview'],
+  },
 };
 
 export default function ResumePage() {

@@ -15,7 +15,7 @@ export function ModeToggle({ onHero = false }: { onHero?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
 
   if (!mounted) {
-    return <span className='inline-block w-9 h-9' aria-hidden='true' />;
+    return <span className='inline-block h-11 w-11 -my-1' aria-hidden='true' />;
   }
 
   const isDarkMode = resolvedTheme === 'dark';
@@ -30,7 +30,9 @@ export function ModeToggle({ onHero = false }: { onHero?: boolean }) {
       aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-pressed={isDarkMode}
       onClick={toggleTheme}
-      className='w-9 h-9 flex items-center justify-center cursor-pointer transition-transform ease-in-out hover:scale-110 duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-info-500/60 rounded-lg'
+      className={`h-11 w-11 -my-1 flex items-center justify-center cursor-pointer transition-transform ease-in-out hover:scale-110 duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-info-500/60 rounded-lg ${
+        onHero ? 'bg-night/60 hover:bg-night/75' : ''
+      }`}
     >
       {isDarkMode ? (
         <BsSunFill size={16} className='text-white' aria-hidden='true' />

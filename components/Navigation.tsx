@@ -78,7 +78,7 @@ const Navigation = () => {
             ref={menuButtonRef}
             onClick={() => setIsOpen(!isOpen)}
             type='button'
-            className={`inline-flex items-center rounded-lg p-2 text-sm focus:outline-none focus:ring-2 md:hidden ${
+            className={`inline-flex h-11 w-11 -my-0.5 items-center justify-center rounded-lg text-sm focus:outline-none focus:ring-2 md:hidden ${
               scrolled
                 ? 'text-ink-500 hover:bg-ink-100 focus:ring-ink-200 dark:text-ink-400 dark:hover:bg-ink-700 dark:focus:ring-ink-600'
                 : 'text-white/80 hover:bg-white/10 focus:ring-white/40'

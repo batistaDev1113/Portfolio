@@ -19,7 +19,7 @@ This is the source for Yunior Batista's portfolio: a product-minded Senior Front
 
 A performance-focused portfolio built as a small production application rather than a static template. It uses a shared Tailwind v4 token system, responsive imagery, accessible dark mode, project case studies, and a server-side contact workflow.
 
-The live mobile audit reports **93 Performance, 100 Accessibility, 100 Best Practices, and 100 SEO**. The project’s performance budget targets a 90+ mobile Lighthouse score and near-zero CLS before changes merge.
+The dated mobile Lighthouse snapshot in [`data/lighthouse.json`](data/lighthouse.json) is generated from the same report artifact as the CI badge and links to its source report. The site labels the snapshot’s date and device profile explicitly. The performance budget targets 90+ mobile Lighthouse Performance and CLS at or below 0.01 on every pull request and on `main`.
 
 ### Kanban Board
 

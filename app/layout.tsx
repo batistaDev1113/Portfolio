@@ -127,7 +127,9 @@ const RootLayout: FC<RootLayoutProps> = ({ children }) => {
         </a>
         <ThemeProvider>{children}</ThemeProvider>
         <ResumeChatbot />
-        <VercelAnalytics />
+        {/* Vercel rewrites this endpoint only on its platform. Avoid a local
+            production-build 404 and MIME error while retaining Vercel analytics. */}
+        {process.env.VERCEL ? <VercelAnalytics /> : null}
       </body>
     </html>
   );

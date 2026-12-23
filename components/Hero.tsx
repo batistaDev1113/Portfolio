@@ -123,7 +123,7 @@ const Hero = memo(() => {
             </div>
             <div className='flex lg:flex-col items-center gap-6 w-full'>
               <SocialLinks
-                className='text-white/60 hover:text-white'
+                className='text-white hover:text-white bg-night/60 hover:bg-night/75'
                 variant='icon'
               />
             </div>

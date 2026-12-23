@@ -35,4 +35,26 @@ describe('LighthouseBadge', () => {
     const { queryByRole } = render(<LighthouseBadge {...base} />);
     expect(queryByRole('img')).toBeNull();
   });
+
+  it('shows the audit viewport/date and links to its source report', () => {
+    const { getByText, getByRole } = render(
+      <LighthouseBadge
+        {...base}
+        auditedAt='2026-11-20T21:57:45.986Z'
+        formFactor='mobile'
+        reportUrl='/lighthouse-report'
+      />
+    );
+
+    expect(getByRole('group', { name: /Lighthouse scores/ })).toBeTruthy();
+    expect(getByText(/Mobile snapshot/)).toBeTruthy();
+    expect(getByText('Nov 20, 2026').getAttribute('datetime')).toBe(
+      '2026-11-20T21:57:45.986Z'
+    );
+    expect(
+      getByRole('link', { name: /View Lighthouse audit report/ }).getAttribute(
+        'href'
+      )
+    ).toBe('/lighthouse-report');
+  });
 });

@@ -44,7 +44,9 @@ const SocialLinks = ({
           aria-label={
             label === 'Email' ? 'Email Yunior Batista' : `${label} profile`
           }
-          className={`group flex items-center gap-2 transition-colors duration-200 ${className}`}
+          className={`group flex items-center gap-2 transition-colors duration-200 ${
+            variant === 'icon' ? 'h-11 w-11 justify-center rounded-full' : ''
+          } ${className}`}
         >
           <Icon className='w-5 h-5 transition-transform duration-200 group-hover:scale-110' />
           {variant === 'text' && (
