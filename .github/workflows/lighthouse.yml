@@ -1,8 +1,10 @@
 name: lighthouse
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
     inputs:
       PROD_URL:
@@ -32,32 +34,37 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build production site
+        run: npm run build
+
       - name: Run Lighthouse CI
         id: lhci
+        # Pull requests audit their own local production build. Pushes to main
+        # retain the live-site audit; workflow_dispatch accepts PROD_URL.
         env:
-          LHCI_URL: ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}
+          LHCI_URL: ${{ github.event_name == 'push' && 'https://yuniorbatista.com' || inputs.PROD_URL }}
+          LHCI_START_SERVER: ${{ github.event_name == 'pull_request' }}
         run: |
-          npx @lhci/cli@latest autorun \
-            --collect.url=$LHCI_URL \
-            --upload.target=temporary-public-storage \
-            2>&1 | tee lhci-output.txt
-          # Extract the report URL from LHCI output
+          set -o pipefail
+          npx @lhci/cli@latest autorun --collect.url="${LHCI_URL:-http://127.0.0.1:3000/}" 2>&1 | tee lhci-output.txt
+          # Extract the report URL only after the audit and assertions pass.
           REPORT_URL=$(grep -o 'https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/[^ ]*' lhci-output.txt | head -1)
+          echo "audited_url=${LHCI_URL:-http://127.0.0.1:3000/}" >> "$GITHUB_OUTPUT"
           echo "report_url=$REPORT_URL" >> $GITHUB_OUTPUT
           echo "LHCI Report URL: $REPORT_URL"
 
-      - name: Generate Shields.io badge JSON
+      - name: Generate badge and site evidence
+        env:
+          LHCI_REPORT_URL: ${{ steps.lhci.outputs.report_url }}
         run: node scripts/generate-lighthouse-badge.mjs
 
-      - name: Upload badge artifact
+      - name: Upload audit artifacts
         uses: actions/upload-artifact@v4
         with:
           name: lighthouse-badge
-          path: public/lighthouse/latest.json
-
-      - name: Save report URL for reference
-        run: |
-          echo "LHCI_REPORT_URL=${{ steps.lhci.outputs.report_url }}" >> $GITHUB_ENV
+          path: |
+            public/lighthouse/latest.json
+            data/lighthouse.json
 
       - name: Post report URL to workflow summary
         if: steps.lhci.outputs.report_url != ''
@@ -65,4 +72,4 @@ jobs:
           echo "### Lighthouse CI Report" >> $GITHUB_STEP_SUMMARY
           echo "[View full LHCI report](${{ steps.lhci.outputs.report_url }})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Audited URL:** ${{ inputs.PROD_URL || 'https://yuniorbatista.com' }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Audited URL:** ${{ steps.lhci.outputs.audited_url }}" >> $GITHUB_STEP_SUMMARY

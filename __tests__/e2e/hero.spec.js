@@ -59,6 +59,7 @@ test.describe('Hero section: bio + title regression net', () => {
       if (msg.type() === 'error') {
         const text = msg.text();
         const locationUrl = msg.location()?.url ?? '';
+        // Only ignore a missing favicon response. Observability is asserted clean.
         if (locationUrl.endsWith('/favicon.ico')) {
           return;
         }

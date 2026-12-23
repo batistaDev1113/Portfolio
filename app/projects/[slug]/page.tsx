@@ -6,6 +6,7 @@ import { FaArrowLeft, FaExternalLinkAlt, FaGithub } from 'react-icons/fa';
 import ModeToggle from '../../../components/ModeToggle';
 import LighthouseBadge from '../../../components/LighthouseBadge';
 import projects from '../../../data/projects.json';
+import lighthouse from '../../../data/lighthouse.json';
 import type { Project } from '../../../types/project';
 
 type Props = {
@@ -20,9 +21,38 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = projects.find((p) => p.slug === slug);
   if (!project) return {};
+
+  const title = `${project.name} — Case Study`;
+  const url = `https://www.yuniorbatista.com/projects/${project.slug}`;
+
   return {
-    title: `${project.name} — Case Study`,
+    title,
     description: project.description,
+    alternates: {
+      canonical: url,
+    },
+    openGraph: {
+      title,
+      description: project.description,
+      url,
+      siteName: 'Yunior Batista',
+      locale: 'en_US',
+      type: 'article',
+      images: [
+        {
+          url: project.imageUrl,
+          width: 1200,
+          height: 675,
+          alt: `${project.name} project preview`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: project.description,
+      images: [project.imageUrl],
+    },
   };
 }
 
@@ -56,8 +86,6 @@ export default async function ProjectPage({ params }: Props) {
     keyDecisions,
     outcome,
     improvements,
-    lighthouseBadgeUrl,
-    lighthouseReportUrl,
   } = project;
 
   return (
@@ -174,17 +202,9 @@ export default async function ProjectPage({ params }: Props) {
             <p className='mt-4 max-w-3xl text-lg leading-8 text-ink-700 dark:text-ink-300'>
               {outcome}
             </p>
-            {lighthouseBadgeUrl && lighthouseReportUrl && (
+            {project.slug === 'portfolio' && (
               <div className='mt-6'>
-                <LighthouseBadge
-                  performance={100}
-                  accessibility={100}
-                  bestPractices={100}
-                  seo={100}
-                  agenticBrowsing={100}
-                  badgeUrl={lighthouseBadgeUrl}
-                  reportUrl={lighthouseReportUrl}
-                />
+                <LighthouseBadge {...lighthouse} />
               </div>
             )}
           </div>

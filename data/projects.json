@@ -33,9 +33,7 @@
       "Upstash Redis-backed fixed-window rate limit (5 per IP per hour) on the contact form, shared across all serverless instances - stops a single caller from draining the Mailjet quota or overwhelming the endpoint. Falls back to an in-memory Map in dev when Upstash credentials are absent.",
       "Zod as the single source of truth for contact form validation bounds (name 2-100 chars, email format, message 10-5000 chars), enforced identically on client and server so a client that bypasses the form still gets rejected."
     ],
-    "outcome": "Lighthouse (audited on the live site) - Desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; Mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Agentic Browsing 100 means the site ships llms.txt plus a clean, parseable accessibility tree and schema so AI agents can browse it. Accessibility kept AA-clean while the hero renders text that doesn't wait on JS hydration.",
-    "lighthouseBadgeUrl": "https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FbatistaDev1113%2FPortfolio%2Fbadge-data%2Flighthouse%2Fbadge.json",
-    "lighthouseReportUrl": "https://pagespeed.web.dev/analysis/https-www-yuniorbatista-com/38c7jpntpdoplz4fnc0jh2?form_factor=mobile",
+    "outcome": "Static, accessible pages with measured performance and zero layout shift in the dated synthetic audit below. The linked snapshot preserves its original device profile and date rather than presenting a score as a real-user metric.",
     "improvements": [
       "Extract the design tokens into a shared package so a second product site reuses the same system.",
       "Add Playwright E2E coverage for contact form rate-limit behavior (429 after 5 requests per IP per hour).",
@@ -76,6 +74,3 @@
     ]
   }
 ]
-
-
-

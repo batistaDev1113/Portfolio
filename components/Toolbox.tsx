@@ -2,6 +2,7 @@
 // renders server-side with zero client JS on the critical path.
 import { FaAccessibleIcon, FaCode, FaReact, FaMobileAlt } from 'react-icons/fa';
 import LighthouseBadge from './LighthouseBadge';
+import lighthouse from '../data/lighthouse.json';
 
 const TOOLBOX = [
   'React',
@@ -68,13 +69,7 @@ const Toolbox = () => {
           from architecture and accessibility through performance and delivery.
         </p>
         <div className='mt-6'>
-          <LighthouseBadge
-            performance={99}
-            accessibility={100}
-            bestPractices={100}
-            seo={100}
-            agenticBrowsing={100}
-          />
+          <LighthouseBadge {...lighthouse} />
         </div>
       </div>
 
@@ -101,13 +96,13 @@ const Toolbox = () => {
       {/* Toolbox rail — natively scrollable so every tool is reachable */}
       <div className='mt-16'>
         <p className='eyebrow mb-6 text-center'>{'// Toolbox'}</p>
-        <div className='toolbox-rail' role='list'>
-          {TOOLBOX.map((tool, i) => (
-            <span key={i} className='toolbox-item' role='listitem'>
+        <ul className='toolbox-rail'>
+          {TOOLBOX.map((tool) => (
+            <li key={tool} className='toolbox-item'>
               {tool}
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

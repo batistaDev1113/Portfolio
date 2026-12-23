@@ -40,11 +40,18 @@ describe('Lighthouse badge generation', () => {
           seo: { score: 1 },
           'agentic-browsing': { score: 0.8 },
         },
+        finalDisplayedUrl: 'https://www.yuniorbatista.com/',
+        fetchTime: '2026-11-20T21:57:45.986Z',
+        configSettings: { formFactor: 'mobile' },
       })
     );
 
     execFileSync(process.execPath, [scriptPath], {
       cwd: tempDirectory,
+      env: {
+        ...process.env,
+        LHCI_REPORT_URL: 'https://example.test/lighthouse-report',
+      },
       stdio: 'pipe',
     });
 
@@ -58,5 +65,20 @@ describe('Lighthouse badge generation', () => {
       'Perf 100 · A11y 100 · BP 100 · SEO 100 · Agentic 80'
     );
     expect(badge.color).toBe('yellow');
+
+    const evidence = JSON.parse(
+      readFileSync(path.join(tempDirectory, 'data', 'lighthouse.json'), 'utf8')
+    );
+    expect(evidence).toEqual({
+      auditedUrl: 'https://www.yuniorbatista.com/',
+      auditedAt: '2026-11-20T21:57:45.986Z',
+      formFactor: 'mobile',
+      performance: 100,
+      accessibility: 100,
+      bestPractices: 100,
+      seo: 100,
+      agenticBrowsing: 80,
+      reportUrl: 'https://example.test/lighthouse-report',
+    });
   });
 });

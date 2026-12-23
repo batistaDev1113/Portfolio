@@ -2,8 +2,9 @@
 /**
  * scripts/generate-lighthouse-badge.mjs
  *
- * Reads LHCI's `.lighthouseci/lhr-*.json` output and writes a
- * Shields.io endpoint JSON to `public/lighthouse/latest.json`.
+ * Reads LHCI's `.lighthouseci/lhr-*.json` output and generates both the
+ * Shields.io endpoint JSON and the dated snapshot consumed by the site.
+ * Both outputs therefore come from the same Lighthouse report artifact.
  *
  * Run manually:  node scripts/generate-lighthouse-badge.mjs
  * Auto-run via:  GitHub Actions workflow (lighthouse.yml)
@@ -21,13 +22,15 @@ import process from 'node:process';
 const lhciDir = '.lighthouseci';
 
 if (!existsSync(lhciDir)) {
-  console.error('❌ No .lighthouseci/ directory found. Did you run LHCI collect first?');
+  console.error(
+    '❌ No .lighthouseci/ directory found. Did you run LHCI collect first?'
+  );
   process.exit(1);
 }
 
 // Find all LHR JSON files, sort by name (timestamp prefix ensures chronological order)
 const lhrFiles = readdirSync(lhciDir)
-  .filter(f => f.startsWith('lhr-') && f.endsWith('.json'))
+  .filter((f) => f.startsWith('lhr-') && f.endsWith('.json'))
   .sort()
   .reverse(); // newest first
 
@@ -42,14 +45,27 @@ const latestLHR = JSON.parse(readFileSync(lhciDir + '/' + lhrFiles[0], 'utf8'));
 // Extract category scores (LHCI stores these as 0-1 decimal values)
 // The LHR JSON itself (not wrapped in lighthouseResult) has top-level categories
 const categories = latestLHR.categories;
-const perf = Math.round(categories.performance.score * 100);
-const a11y = Math.round(categories.accessibility.score * 100);
-const bestPractices = Math.round(categories['best-practices'].score * 100);
-const seo = Math.round(categories.seo.score * 100);
-const agenticBrowsing = Math.round(categories['agentic-browsing'].score * 100);
+const toPercent = (category, name) => {
+  if (typeof category?.score !== 'number') {
+    throw new Error(`Lighthouse report has no numeric ${name} score`);
+  }
+  return Math.round(category.score * 100);
+};
+const perf = toPercent(categories.performance, 'performance');
+const a11y = toPercent(categories.accessibility, 'accessibility');
+const bestPractices = toPercent(categories['best-practices'], 'best-practices');
+const seo = toPercent(categories.seo, 'seo');
+const agenticBrowsing =
+  typeof categories['agentic-browsing']?.score === 'number'
+    ? toPercent(categories['agentic-browsing'], 'agentic-browsing')
+    : undefined;
 
-// Derive color from minimum score
-const minScore = Math.min(perf, a11y, bestPractices, seo, agenticBrowsing);
+// Derive color from the lowest available category score
+const minScore = Math.min(
+  ...[perf, a11y, bestPractices, seo, agenticBrowsing].filter(
+    (score) => score !== undefined
+  )
+);
 let color;
 if (minScore >= 95) color = 'brightgreen';
 else if (minScore >= 90) color = 'green';
@@ -61,7 +77,9 @@ else color = 'red';
 const badgeData = {
   schemaVersion: 1,
   label: 'lighthouse',
-  message: `Perf ${perf} · A11y ${a11y} · BP ${bestPractices} · SEO ${seo} · Agentic ${agenticBrowsing}`,
+  message: `Perf ${perf} · A11y ${a11y} · BP ${bestPractices} · SEO ${seo}${
+    agenticBrowsing === undefined ? '' : ` · Agentic ${agenticBrowsing}`
+  }`,
   color,
 };
 
@@ -69,4 +87,28 @@ const outputPath = 'public/lighthouse/latest.json';
 mkdirSync('public/lighthouse', { recursive: true });
 writeFileSync(outputPath, JSON.stringify(badgeData, null, 2));
 console.log(`✓ Generated Shields.io badge JSON at ${outputPath}`);
-console.log(`  Scores: perf=${perf} a11y=${a11y} bp=${bestPractices} seo=${seo} agentic=${agenticBrowsing} → color=${color}`);
+console.log(
+  `  Scores: perf=${perf} a11y=${a11y} bp=${bestPractices} seo=${seo}${
+    agenticBrowsing === undefined ? '' : ` agentic=${agenticBrowsing}`
+  } → color=${color}`
+);
+
+const evidence = {
+  auditedUrl:
+    latestLHR.finalDisplayedUrl ||
+    latestLHR.finalUrl ||
+    latestLHR.requestedUrl ||
+    '',
+  auditedAt: latestLHR.fetchTime || '',
+  formFactor: latestLHR.configSettings?.formFactor || 'unknown',
+  performance: perf,
+  accessibility: a11y,
+  bestPractices,
+  seo,
+  ...(agenticBrowsing === undefined ? {} : { agenticBrowsing }),
+  reportUrl: process.env.LHCI_REPORT_URL || '',
+};
+const evidenceOutputPath = 'data/lighthouse.json';
+mkdirSync('data', { recursive: true });
+writeFileSync(evidenceOutputPath, JSON.stringify(evidence, null, 2) + '\n');
+console.log(`✓ Generated site audit snapshot at ${evidenceOutputPath}`);
