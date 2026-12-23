@@ -30,10 +30,11 @@ let devPruneScheduled = false;
 function scheduleDevPrune() {
   if (devPruneScheduled) return;
   devPruneScheduled = true;
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     pruneDev();
     devPruneScheduled = false;
   }, DEV_WINDOW_MS);
+  timer.unref();
 }
 
 /**

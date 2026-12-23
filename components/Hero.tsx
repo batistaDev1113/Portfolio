@@ -1,35 +1,15 @@
-'use client';
-
-// Hero entrance animations are pure-CSS (@keyframes, see globals.css) so the
-// LCP hero-bio text renders without requiring a JS motion library to hydrate.
-import Image from 'next/image';
+// Hero entrance animations are pure-CSS (@keyframes, see globals.css). Only the
+// theme-dependent portrait hydrates; all other content is server-rendered.
 import Link from 'next/link';
-import { memo, useSyncExternalStore } from 'react';
 import { FaFileDownload } from 'react-icons/fa';
-import { useTheme } from 'next-themes';
-import portraitDark from '../public/images/portrait-dark.jpg';
-import portraitLight from '../public/images/portrait-light.jpg';
 import SocialLinks from '../components/SocialLinks';
-
-const emptySubscribe = () => () => {};
+import ThemePortrait from './ThemePortrait';
 
 const HERO_ABOUT_TEXT = `Hi, I'm Yunior—a product-minded Senior Frontend Engineer. I turn complex ideas into intuitive, scalable web experiences with React, Next.js, and TypeScript, shipping accessible, high-performance interfaces that are as maintainable as they are polished.
 
 I care about creating accessible, maintainable component systems that solve real product problems through thoughtful engineering and user-centered design.`;
 
-const Hero = memo(() => {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-  const { resolvedTheme } = useTheme();
-  // Light mode uses the black-background cartoon; dark mode uses the
-  // light-gray-background cartoon. Guard with `mounted` so SSR and initial
-  // hydration always agree.
-  const portraitSrc =
-    mounted && resolvedTheme === 'light' ? portraitLight : portraitDark;
-
+export default function Hero() {
   return (
     <section
       className='z-50 relative w-full min-h-screen flex items-center animated-background'
@@ -63,7 +43,11 @@ const Hero = memo(() => {
             {HERO_ABOUT_TEXT}
           </p>
 
-          <div className='mt-6 flex items-center gap-2 hero-anim hero-anim-4'>
+          <a
+            href='#contact'
+            aria-label='Contact Yunior about new opportunities'
+            className='mt-6 flex min-h-11 items-center gap-2 rounded-md underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hero-anim hero-anim-4'
+          >
             <span className='relative flex h-2.5 w-2.5'>
               <span className='absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-live opacity-75'></span>
               <span className='relative inline-flex h-2.5 w-2.5 rounded-full bg-live'></span>
@@ -71,7 +55,10 @@ const Hero = memo(() => {
             <span className='text-sm text-white/70 font-mono'>
               Available for new opportunities
             </span>
-          </div>
+            <span aria-hidden='true' className='text-sm'>
+              ↗
+            </span>
+          </a>
 
           {/* Single primary + quiet secondary CTA */}
           <section
@@ -109,17 +96,7 @@ const Hero = memo(() => {
         <div className='lg:col-span-5 flex lg:justify-end justify-center hero-anim hero-anim-2'>
           <div className='flex flex-col items-center lg:items-end gap-10'>
             <div className='hero-portrait profile-image'>
-              <Image
-                alt='Yunior Batista - Senior Frontend Engineer'
-                height={120}
-                src={portraitSrc}
-                width={120}
-                sizes='(max-width: 1023px) 120px, (max-width: 1279px) 160px, (max-width: 1535px) 200px, 240px'
-                className='rounded-full shadow-2xl object-cover'
-                priority
-                quality={80}
-                placeholder='blur'
-              />
+              <ThemePortrait />
             </div>
             <div className='flex lg:flex-col items-center gap-6 w-full'>
               <SocialLinks
@@ -140,8 +117,4 @@ const Hero = memo(() => {
       </div>
     </section>
   );
-});
-
-Hero.displayName = 'Hero';
-
-export default Hero;
+}

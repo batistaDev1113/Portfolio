@@ -151,6 +151,11 @@ test.describe('Hero section: bio + title regression net', () => {
     const resumeLink = heroSection.getByRole('link', { name: 'View Resume' });
     await expect(resumeLink).toHaveAttribute('href', '/resume');
 
+    const contactLink = heroSection.getByRole('link', {
+      name: 'Contact Yunior about new opportunities',
+    });
+    await expect(contactLink).toHaveAttribute('href', '#contact');
+
     // ---- 3. assert zero captured errors ----
     expect(errors).toEqual([]);
   });
