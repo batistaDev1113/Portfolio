@@ -59,16 +59,22 @@ across every bundle or proves improvement for actual visitors.
 ## Measured comparison
 
 Three local mobile Lighthouse runs contributed to each median. These are
-synthetic measurements on one machine, not real-user percentiles.
+synthetic measurements on one machine, not real-user percentiles. The full
+baseline and isolated variants used identical commands, Next.js 16.5.3,
+Node.js 22.22.2, and dependency versions, with mobile viewport emulation,
+4x CPU slowdown, simulated 150 ms RTT, and Lighthouse 13.9.0.
 
 | Measure | Full Hero/project clients | Isolated theme-image clients | Change |
 | --- | ---: | ---: | ---: |
-| Performance score | 98 | 100 | +2 |
-| LCP | 925 ms | 919 ms | -6 ms |
-| Total Blocking Time | 163 ms | 34 ms | about 79% lower |
+| Performance score | 100 | 100 | unchanged |
+| LCP | 920 ms | 919 ms | -1 ms |
+| Total Blocking Time | 50 ms | 38 ms | about 24% lower |
 | Cumulative Layout Shift | 0 | 0 | unchanged |
 | Estimated unused JS | 27,527 bytes | 27,610 bytes | +83 bytes, about 0.3% higher |
-| Total transfer | 388,189 bytes | 379,125 bytes | 9,064 bytes, about 2.3% lower |
+| Total transfer | 388,186 bytes | 379,123 bytes | 9,061 bytes, about 2.3% lower |
+
+[All six datasets, raw report hashes, exact commands, configuration, and
+source identifiers are recorded in the evidence file](evidence/0013-lighthouse-boundary.json).
 
 The unused-JS estimate is effectively flat. The lower TBT and transfer were
 worth keeping, but the limited runs do not demonstrate a guaranteed causal
@@ -91,7 +97,7 @@ improvement or a real-user p75 result.
 ## Verification
 
 - Production build and independent TypeScript checks pass.
-- All 57 Jest assertions pass with `npm test` and no `--forceExit`; the
+- All 58 Jest assertions pass with `npm test` and no `--forceExit`; the
   observability tests assert no local scripts and both script components
   under `VERCEL=1`.
 - Hero, project-image, conversion, and timer regressions pass.

@@ -13,6 +13,16 @@ import packageJson from '../package.json';
 const originalRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
 const originalRedisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
+type RedisEnvKey = 'UPSTASH_REDIS_REST_URL' | 'UPSTASH_REDIS_REST_TOKEN';
+
+function restoreRedisVariable(key: RedisEnvKey, value: string | undefined) {
+  if (value === undefined) {
+    delete process.env[key];
+  } else {
+    process.env[key] = value;
+  }
+}
+
 beforeEach(() => {
   jest.resetModules();
   delete process.env.UPSTASH_REDIS_REST_URL;
@@ -25,8 +35,8 @@ afterEach(() => {
   jest.restoreAllMocks();
   for (const timer of timers) clearTimeout(timer);
   timers.clear();
-  process.env.UPSTASH_REDIS_REST_URL = originalRedisUrl;
-  process.env.UPSTASH_REDIS_REST_TOKEN = originalRedisToken;
+  restoreRedisVariable('UPSTASH_REDIS_REST_URL', originalRedisUrl);
+  restoreRedisVariable('UPSTASH_REDIS_REST_TOKEN', originalRedisToken);
 });
 
 describe('development rate-limit cleanup', () => {
@@ -60,5 +70,15 @@ describe('test scripts', () => {
   test('runs once by default and exposes an explicit watch script', () => {
     expect(packageJson.scripts.test).toBe('jest');
     expect(packageJson.scripts['test:watch']).toBe('jest --watch');
+  });
+
+  test('restores or removes Redis credentials without stringifying undefined', () => {
+    restoreRedisVariable('UPSTASH_REDIS_REST_URL', undefined);
+    restoreRedisVariable('UPSTASH_REDIS_REST_TOKEN', undefined);
+    expect(process.env.UPSTASH_REDIS_REST_URL).toBeUndefined();
+    expect(process.env.UPSTASH_REDIS_REST_TOKEN).toBeUndefined();
+
+    restoreRedisVariable('UPSTASH_REDIS_REST_URL', 'configured');
+    expect(process.env.UPSTASH_REDIS_REST_URL).toBe('configured');
   });
 });
