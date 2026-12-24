@@ -26,8 +26,8 @@
     "openui:spec": "npx @openuidev/cli@latest generate lib/openui.tsx --spec --out lib/openui.spec.json"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.134",
-    "@ai-sdk/react": "^4.0.201",
+    "@ai-sdk/openai": "^4.0.142",
+    "@ai-sdk/react": "^4.0.212",
     "@openuidev/lang-core": "^1.3.0",
     "@openuidev/react-lang": "^1.3.0",
     "@sentry/nextjs": "^11.27.0",
@@ -55,7 +55,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "baseline-browser-mapping": "^2.11.44",
+    "baseline-browser-mapping": "^2.11.46",
     "critters": "^0.0.25",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.1",
