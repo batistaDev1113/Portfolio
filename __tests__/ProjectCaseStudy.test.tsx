@@ -74,3 +74,34 @@ describe('Project case study architecture map', () => {
     expect(screen.queryByText('// Architecture Map')).toBeNull();
   });
 });
+
+describe('Portfolio outcome maintenance', () => {
+  test('moves the completed contact and redirect checks out of next improvements', async () => {
+    const page = await ProjectPage({
+      params: Promise.resolve({ slug: 'portfolio' }),
+    });
+    render(page);
+
+    expect(
+      screen.queryByText(
+        'Add Playwright E2E coverage for contact form rate-limit behavior (429 after 5 requests per IP per hour).',
+        { exact: true }
+      )
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        'Add a test asserting /resume.pdf permanently redirects to /Yunior-Batista-Resume.pdf.',
+        { exact: true }
+      )
+    ).toBeNull();
+    expect(
+      screen.getByText(/sixth request from an IP returns 429 with remaining 0/)
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/308 to \/Yunior-Batista-Resume\.pdf/)
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Extract the design tokens into a shared package/)
+    ).toBeTruthy();
+  });
+});
