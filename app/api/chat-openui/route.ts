@@ -9,6 +9,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { generateSystemPrompt, type LibrarySpec } from '@openuidev/lang-core';
 import librarySpec from '../../../lib/openui.spec.json';
 import { systemPrompt as resumeContext } from '../../../lib/resumeContext';
+import { postOnlyMethodNotAllowed } from '../../../lib/method-not-allowed';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -375,6 +376,9 @@ function buildInstructions(): string {
     'Keep every string short enough to read in a narrow panel.',
   ].join('\n');
 }
+
+export const GET = postOnlyMethodNotAllowed;
+export const HEAD = postOnlyMethodNotAllowed;
 
 export async function POST(req: Request) {
   try {

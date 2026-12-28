@@ -7,6 +7,7 @@ import {
 } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { systemPrompt } from '../../../lib/resumeContext';
+import { postOnlyMethodNotAllowed } from '../../../lib/method-not-allowed';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -428,6 +429,9 @@ export async function selectChatModel(
 
   return { ok: false, reason: sawRateLimit ? 'rate_limited' : 'unavailable' };
 }
+
+export const GET = postOnlyMethodNotAllowed;
+export const HEAD = postOnlyMethodNotAllowed;
 
 export async function POST(req: Request) {
   try {

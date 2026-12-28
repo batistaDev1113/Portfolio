@@ -34,6 +34,7 @@ export function GET(): NextResponse {
   return NextResponse.json(catalog, {
     headers: {
       'Content-Type': 'application/linkset+json; charset=utf-8',
+      'X-Robots-Tag': 'noindex',
       'Cache-Control': 'public, max-age=3600, s-maxage=3600',
     },
   });

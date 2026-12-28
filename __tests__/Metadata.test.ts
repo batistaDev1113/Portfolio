@@ -93,4 +93,17 @@ describe('sitemap', () => {
     expect(urls).toEqual(expect.arrayContaining(projectUrls));
     expect(new Set(urls).size).toBe(urls.length);
   });
+
+  test('includes portfolio pages, not machine-readable documents', () => {
+    const urls = sitemap().map((entry) => entry.url);
+    const pageUrls = [
+      'https://www.yuniorbatista.com/',
+      'https://www.yuniorbatista.com/resume',
+      ...projects.map(
+        (project) => `https://www.yuniorbatista.com/projects/${project.slug}`
+      ),
+    ];
+
+    expect(urls).toEqual(pageUrls);
+  });
 });

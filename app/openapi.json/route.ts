@@ -197,6 +197,7 @@ const openapi = {
 export function GET(): NextResponse {
   return NextResponse.json(openapi, {
     headers: {
+      'X-Robots-Tag': 'noindex',
       'Cache-Control': 'public, max-age=3600, s-maxage=3600',
     },
   });

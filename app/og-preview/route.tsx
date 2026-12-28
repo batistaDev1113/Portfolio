@@ -57,6 +57,9 @@ export async function GET() {
         Next.js & TypeScript.
       </div>
     </div>,
-    size
+    {
+      ...size,
+      headers: { 'X-Robots-Tag': 'noindex' },
+    }
   );
 }
