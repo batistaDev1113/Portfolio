@@ -16,6 +16,7 @@ export function GET(): NextResponse {
   return NextResponse.json(metadata, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'X-Robots-Tag': 'noindex',
       'Cache-Control': 'public, max-age=3600, s-maxage=3600',
     },
   });

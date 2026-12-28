@@ -22,8 +22,15 @@ import { POST } from '../app/api/contact/route';
 
 const SAVED_API_KEY = process.env.MAILJET_API_KEY;
 const SAVED_SECRET_KEY = process.env.MAILJET_SECRET_KEY;
+const realFetch = global.fetch;
 
 beforeAll(() => {
+  // Validation tests must never contact Mailjet, even with fake credentials.
+  // Valid-message cases exercise the route's generic service-error boundary.
+  global.fetch = async () => {
+    throw new Error('External requests are blocked in contact route tests');
+  };
+
   // Pre-set MAILJET env so the route reaches the body-validation branch
   // instead of returning 500 'Email service not configured'.
   process.env.MAILJET_API_KEY = 'test-fake-not-real';
@@ -31,6 +38,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
+  global.fetch = realFetch;
   if (SAVED_API_KEY !== undefined) process.env.MAILJET_API_KEY = SAVED_API_KEY;
   if (SAVED_SECRET_KEY !== undefined)
     process.env.MAILJET_SECRET_KEY = SAVED_SECRET_KEY;

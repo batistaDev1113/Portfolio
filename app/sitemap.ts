@@ -25,23 +25,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     ...projectRoutes,
-    {
-      url: `${baseUrl}/llms.txt`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/index.md`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/openapi.json`,
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    },
   ];
 }

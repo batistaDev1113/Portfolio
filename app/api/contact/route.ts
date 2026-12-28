@@ -1,6 +1,7 @@
 import { emailColors, emailGradients } from '../../../lib/colors';
 import { checkRateLimit } from '../../../lib/rate-limit';
 import { contactSchema } from '../../../lib/contact';
+import { postOnlyMethodNotAllowed } from '../../../lib/method-not-allowed';
 
 // Force Node.js runtime so @upstash/redis (which relies on fetch/REST) isn't
 // tripped up by Vercel's Edge runtime during build or cold starts.
@@ -40,6 +41,9 @@ function badRequest(error: string, remaining: number): Response {
     },
   });
 }
+
+export const GET = postOnlyMethodNotAllowed;
+export const HEAD = postOnlyMethodNotAllowed;
 
 export const POST = async (req: Request) => {
   // Rate limit per client IP. Uses Upstash Redis in production so the limit

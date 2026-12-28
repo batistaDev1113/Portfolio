@@ -10,6 +10,12 @@ jest.mock('@vercel/analytics/react', () => ({
   Analytics: () => <div data-testid='vercel-analytics' />,
 }));
 
+// The Vercel Speed Insights integration is ESM-only; the server-rendered
+// boundary tests exercise the observability boundary separately.
+jest.mock('@vercel/speed-insights/next', () => ({
+  SpeedInsights: () => null,
+}));
+
 jest.mock('next/font/google', () => ({
   Inter: () => ({ variable: 'inter-variable', className: 'inter' }),
   JetBrains_Mono: () => ({ variable: 'mono-variable' }),
