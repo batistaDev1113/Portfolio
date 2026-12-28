@@ -1,8 +1,6 @@
 // playwright.config.js
-// Configuration for the Hero bio+title visual regression suite (the regression
-// net for the Hero bio+title content shipped in PR #118 — the manual browser-use
-// verifications are now automated here, so a future bio+title revert is caught
-// by CI without needing human-in-the-loop verification).
+// Configuration for the Hero visual regression net plus contact-form and
+// legacy resume redirect HTTP contracts.
 //
 // See __tests__/e2e/hero.spec.js for the actual assertions.
 //
@@ -51,6 +49,11 @@ module.exports = defineConfig({
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     headless: true,
+    // Optional local browser override (including Brave). CI's bundled
+    // Chromium remains the default when no executable is supplied.
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+    },
     viewport: { width: 1280, height: 720 },
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -66,11 +69,24 @@ module.exports = defineConfig({
   // immediately before "Run Playwright tests" so the artifact is fresh.
   // Local: `npm run build && npm run test:e2e` in sequence.
   webServer: {
-    command: 'npm run start',
+    // Use the test runner's Node runtime instead of a separately resolved npm
+    // launcher, preserving the project's Node 22 contract locally and in CI.
+    command: `${JSON.stringify(process.execPath)} node_modules/next/dist/bin/next start`,
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120 * 1000,
     stdout: 'ignore',
     stderr: 'pipe',
+    // Keep the real rate limiter, but use its credential-free in-memory
+    // fallback and stop requests before any email-provider call. A fresh
+    // server avoids sharing counters or provider configuration with a user's
+    // existing development server.
+    env: {
+      ...process.env,
+      UPSTASH_REDIS_REST_URL: '',
+      UPSTASH_REDIS_REST_TOKEN: '',
+      MAILJET_API_KEY: '',
+      MAILJET_SECRET_KEY: '',
+    },
   },
 });
