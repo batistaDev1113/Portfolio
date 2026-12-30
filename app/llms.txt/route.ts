@@ -26,7 +26,7 @@ const body = `# Yunior Batista
 ## Projects
 
 - [Portfolio case study](https://www.yuniorbatista.com/): This site — Next.js/React/TypeScript portfolio with performance, accessibility, and CI quality gates.
-- [Kanban Board](https://kanbanboardclone.vercel.app/): Full-stack drag-and-drop task manager with authentication and persisted state. Source: [github.com/batistaDev1113/kanban-board](https://github.com/batistaDev1113/kanban-board).
+- [Kanban Board](https://kanbanboardclone.vercel.app/): Client-side drag-and-drop Kanban board built with React, TypeScript, Vite, Tailwind CSS and dnd-kit; board state lives in React state. Source: [github.com/batistaDev1113/kanban-board](https://github.com/batistaDev1113/kanban-board).
 
 ## Contact
 

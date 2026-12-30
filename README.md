@@ -23,7 +23,7 @@ The dated mobile Lighthouse snapshot in [`data/lighthouse.json`](data/lighthouse
 
 ### Kanban Board
 
-A full-stack task-management experience where authenticated users create, reorder, and persist work across board columns. The project demonstrates practical product concerns beyond a UI mockup: drag-and-drop interactions, API-backed state, a database, and authentication.
+A client-side drag-and-drop Kanban board built with React, TypeScript, Vite, Tailwind CSS and dnd-kit: create, rename and drag-reorder columns, add and edit tasks, and move tasks within and across columns. Board state lives in React state only — there is no backend, API or authentication, so a refresh starts a fresh board.
 
 See the portfolio’s [project case studies](https://www.yuniorbatista.com/#projects) for the problem, technical decisions, and outcomes behind each project.
 
