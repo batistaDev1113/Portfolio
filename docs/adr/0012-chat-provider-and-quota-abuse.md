@@ -103,6 +103,25 @@ That is a new dependency and a new failure mode for a chat widget on a
 portfolio site, so it is deferred — recorded here so the deferral is a
 decision with a rationale rather than an oversight.
 
+## Amendment (2026-12-30): shared rate limit and single-turn validation
+
+Two gaps in the original implementation were closed:
+
+- **The "deliberately not done" in-memory limiter was replaced.** Both
+  `/api/chat` and `/api/chat-openui` now use the Upstash Redis fixed-window
+  store from `lib/rate-limit.ts` via `lib/chat-rate-limit.ts`, with scoped
+  keys per route and window (`chat:minute`, `chat:day`, `openui:minute`,
+  `openui:day`) so counters survive cold starts and are shared across
+  instances. Chat keeps 10/minute and 40/day; OpenUI keeps 6/minute and
+  30/day; the contact form's key is unchanged. If Upstash errors, the chat
+  routes log and fail open rather than taking the widget down.
+- **The 500-character cap now covers what the model actually receives.**
+  Validation previously inspected only the last message, while the route sent
+  everything from the last user message onward; appending a short assistant
+  message after a long user prompt bypassed the cap in both routes. Both now
+  require the final message to be a user message and forward only that
+  message, rebuilt as text-only (validated by `lib/chat-validation.ts`).
+
 ## Consequences
 
 **Positive**

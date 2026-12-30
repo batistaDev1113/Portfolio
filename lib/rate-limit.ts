@@ -41,21 +41,25 @@ function scheduleDevPrune() {
  * Returns `true` when the request is allowed, `false` when it is rate-limited.
  * `ip` is expected to be a normalized client identifier (e.g. first
  * `x-forwarded-for` value). `windowMs` and `max` define the fixed window.
+ * `scope` namespaces the counter so independent callers/routes never share a
+ * key (e.g. `chat:day` vs the contact form's default key).
  */
 export async function checkRateLimit({
   ip,
   windowMs = 60 * 60_000,
   max = 5,
+  scope,
 }: {
   ip: string;
   windowMs?: number;
   max?: number;
+  scope?: string;
 }): Promise<{ allowed: boolean; remaining: number; reset: number }> {
   const now = Date.now();
+  const key = scope ? `rl:${scope}:${ip}` : `rl:${ip}`;
 
   // Production path: shared fixed window in Upstash Redis.
   if (redis) {
-    const key = `rl:${ip}`;
     const current = await redis.incr(key);
     if (current === 1) {
       await redis.expire(key, Math.ceil(windowMs / 1000));
@@ -72,12 +76,18 @@ export async function checkRateLimit({
     scheduleDevPrune();
   }
   pruneDev();
-  const hit = devHits.get(ip);
+  const hit = devHits.get(key);
   if (!hit || now - hit.ts > windowMs) {
-    devHits.set(ip, { count: 1, ts: now });
+    devHits.set(key, { count: 1, ts: now });
     return { allowed: true, remaining: max - 1, reset: now + windowMs };
   }
   hit.count += 1;
   const remaining = Math.max(0, max - hit.count);
   return { allowed: hit.count <= max, remaining, reset: hit.ts + windowMs };
+}
+
+/** Test hook: forget all in-memory fallback counters. */
+export function __resetRateLimitStore(): void {
+  devHits.clear();
+  devPruneScheduled = false;
 }

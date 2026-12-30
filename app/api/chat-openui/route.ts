@@ -3,13 +3,17 @@ import {
   convertToModelMessages,
   wrapLanguageModel,
   type LanguageModelMiddleware,
-  type UIMessage,
 } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { generateSystemPrompt, type LibrarySpec } from '@openuidev/lang-core';
 import librarySpec from '../../../lib/openui.spec.json';
 import { systemPrompt as resumeContext } from '../../../lib/resumeContext';
 import { postOnlyMethodNotAllowed } from '../../../lib/method-not-allowed';
+import {
+  OPENUI_RATE_POLICY,
+  checkChatRateLimit,
+} from '../../../lib/chat-rate-limit';
+import { validateChatPrompt } from '../../../lib/chat-validation';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -30,48 +34,6 @@ export const maxDuration = 30;
  * program renders partially instead of being repaired. The renderer drops only
  * the piece it cannot parse and renders the rest.
  */
-
-const MINUTE_WINDOW_MS = 60_000;
-const MAX_PER_MINUTE = 6;
-const DAY_WINDOW_MS = 24 * 60 * 60_000;
-const MAX_PER_DAY = 30;
-
-type Bucket = {
-  minuteCount: number;
-  minuteTs: number;
-  dayCount: number;
-  dayTs: number;
-};
-const rateMap = new Map<string, Bucket>();
-
-function checkRateLimit(ip: string): 'ok' | 'minute' | 'day' {
-  const now = Date.now();
-  if (rateMap.size > 5_000) {
-    for (const [key, bucket] of rateMap) {
-      if (now - bucket.dayTs > DAY_WINDOW_MS) rateMap.delete(key);
-    }
-  }
-  const bucket = rateMap.get(ip);
-  if (!bucket) {
-    rateMap.set(ip, { minuteCount: 1, minuteTs: now, dayCount: 1, dayTs: now });
-    return 'ok';
-  }
-  if (now - bucket.minuteTs > MINUTE_WINDOW_MS) {
-    bucket.minuteCount = 1;
-    bucket.minuteTs = now;
-  } else {
-    bucket.minuteCount += 1;
-  }
-  if (now - bucket.dayTs > DAY_WINDOW_MS) {
-    bucket.dayCount = 1;
-    bucket.dayTs = now;
-  } else {
-    bucket.dayCount += 1;
-  }
-  if (bucket.dayCount > MAX_PER_DAY) return 'day';
-  if (bucket.minuteCount > MAX_PER_MINUTE) return 'minute';
-  return 'ok';
-}
 
 type ChatProvider = {
   id: 'groq' | 'openrouter';
@@ -384,7 +346,7 @@ export async function POST(req: Request) {
   try {
     const ip =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    const verdict = checkRateLimit(ip);
+    const verdict = await checkChatRateLimit(ip, OPENUI_RATE_POLICY);
     if (verdict !== 'ok') {
       return new Response(
         JSON.stringify({
@@ -405,23 +367,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const { messages }: { messages: UIMessage[] } = await req.json();
+    const { messages }: { messages: unknown } = await req.json();
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(JSON.stringify({ error: 'Missing messages' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    const last = messages[messages.length - 1];
-    const lastText = last.parts
-      ?.filter((p) => p.type === 'text')
-      .map((p) => (p as { text: string }).text)
-      .join(' ')
-      .trim();
-    if (!lastText || lastText.length > 500) {
-      return new Response(JSON.stringify({ error: 'Invalid message length' }), {
+    const prompt = validateChatPrompt(messages);
+    if (!prompt.ok) {
+      const error =
+        prompt.error === 'missing'
+          ? 'Missing messages'
+          : prompt.error === 'role'
+            ? 'Invalid message role'
+            : 'Invalid message length';
+      return new Response(JSON.stringify({ error }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -433,15 +389,11 @@ export async function POST(req: Request) {
       headers: provider.extraHeaders,
     });
 
-    const modelMessages = await convertToModelMessages(messages);
-
-    // Only the current turn is sent. Prior assistant turns are OpenUI Lang
-    // here, and replaying them invites the model to copy an earlier program
-    // verbatim instead of answering.
-    const lastUserIndex = modelMessages.findLastIndex((m) => m.role === 'user');
-    const currentTurn =
-      lastUserIndex >= 0 ? modelMessages.slice(lastUserIndex) : modelMessages;
-    const trimmedMessages = currentTurn.filter((m) => m.role !== 'assistant');
+    // Only the validated final user message is sent. Earlier turns bypassed
+    // the 500-character cap, and prior assistant turns are OpenUI Lang here:
+    // replaying them invites the model to copy an earlier program verbatim
+    // instead of answering.
+    const trimmedMessages = await convertToModelMessages([prompt.message]);
 
     const selection = await selectModel(provider);
     if (!selection.ok) {
