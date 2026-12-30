@@ -75,6 +75,31 @@ describe('Project case study architecture map', () => {
   });
 });
 
+describe('AI Resume Chat case study', () => {
+  test('renders the generative-UI case study with its live demo and source links', async () => {
+    const page = await ProjectPage({
+      params: Promise.resolve({ slug: 'ai-resume-chat' }),
+    });
+    render(page);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'AI Resume Chat' })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /live demo/i }).getAttribute('href')
+    ).toBe('https://www.yuniorbatista.com/chat');
+    expect(
+      screen.getByRole('link', { name: /source/i }).getAttribute('href')
+    ).toBe('https://github.com/batistaDev1113/Portfolio');
+    expect(
+      screen.queryByRole('link', { name: /explore the interactive map/i })
+    ).toBeNull();
+    expect(
+      screen.getByText(/One component definition drives both sides/i)
+    ).toBeTruthy();
+  });
+});
+
 describe('Portfolio outcome maintenance', () => {
   test('moves the completed contact and redirect checks out of next improvements', async () => {
     const page = await ProjectPage({

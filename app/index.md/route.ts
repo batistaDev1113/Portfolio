@@ -61,6 +61,12 @@ Expertise in frontend architecture, React, Next.js, TypeScript, Angular, Vue, co
 - **Live:** https://www.yuniorbatista.com/
 - **Source:** https://github.com/batistaDev1113/Portfolio
 
+### AI Resume Chat
+- **Stack:** Next.js, React, TypeScript, Vercel AI SDK, OpenUI Lang, Zod, Groq, OpenRouter, Upstash Redis, Tailwind CSS, Jest
+- **Impact:** Answers questions about Yunior's experience as live, theme-aware interface components, streamed from a multi-provider fallback chain
+- **Live:** https://www.yuniorbatista.com/chat
+- **Source:** https://github.com/batistaDev1113/Portfolio
+
 ### Kanban Board
 - **Stack:** React, TypeScript, Vite, Tailwind CSS, dnd-kit, Vercel
 - **Impact:** Client-side drag-and-drop Kanban board with column and task management (state resets on refresh)

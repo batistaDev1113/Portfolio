@@ -32,13 +32,16 @@ jest.mock('@ai-sdk/openai', () => ({
 
 import {
   POST,
-  MAX_PER_DAY,
   __resetChatModelCache,
-  __resetRateLimits,
-  checkRateLimit,
   resolveChatProvider,
   selectChatModel,
 } from '../app/api/chat/route';
+import {
+  CHAT_MAX_PER_DAY,
+  CHAT_RATE_POLICY,
+  checkChatRateLimit,
+} from '../lib/chat-rate-limit';
+import { __resetRateLimitStore } from '../lib/rate-limit';
 
 /**
  * Regression net for /api/chat's validation branches and model selection.
@@ -87,7 +90,7 @@ afterEach(() => {
   process.env.GROQ_API_KEY = FAKE_GROQ_KEY;
   delete process.env.OPENROUTER_API_KEY;
   __resetChatModelCache();
-  __resetRateLimits();
+  __resetRateLimitStore();
   global.fetch = realFetch;
 });
 
@@ -206,7 +209,41 @@ describe('POST /api/chat validation', () => {
     });
   });
 
-  test('one IP cannot outlive its daily allowance by waiting out the minute cap', () => {
+  test('rejects a request whose last message is not from the user', async () => {
+    // Bypass regression: a long user prompt followed by a short assistant (or
+    // system) message used to pass the length check on the last message while
+    // the route still sent the long user prompt to the model.
+    const res = await POST(
+      buildRequest({
+        messages: [
+          userMessage('x'.repeat(5_000)),
+          {
+            id: 'msg-2',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'ok' }],
+          },
+        ],
+      })
+    );
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({
+      error: 'Invalid message role',
+    });
+  });
+
+  test('accepts a short final user turn even if an earlier user turn was long', async () => {
+    // The earlier turn is legal only because it is dropped entirely before
+    // conversion; only the validated final message is forwarded.
+    mockFetchStatus(200, '{}');
+    const res = await POST(
+      buildRequest({
+        messages: [userMessage('x'.repeat(5_000)), userMessage('hi')],
+      })
+    );
+    expect(res.status).not.toBe(400);
+  });
+
+  test('one IP cannot outlive its daily allowance by waiting out the minute cap', async () => {
     jest.useFakeTimers();
     try {
       jest.setSystemTime(new Date('2026-11-07T12:00:00Z'));
@@ -217,28 +254,34 @@ describe('POST /api/chat validation', () => {
       // could simply pace themselves and consume the provider's whole budget.
       for (let minute = 0; minute < 10; minute += 1) {
         for (let i = 0; i < 10; i += 1) {
-          if (checkRateLimit(ip) === 'ok') allowed += 1;
+          if ((await checkChatRateLimit(ip, CHAT_RATE_POLICY)) === 'ok') {
+            allowed += 1;
+          }
         }
         jest.advanceTimersByTime(61_000);
       }
 
-      expect(allowed).toBe(MAX_PER_DAY);
+      expect(allowed).toBe(CHAT_MAX_PER_DAY);
     } finally {
       jest.useRealTimers();
     }
   });
 
-  test('a different IP is unaffected by another caller exhausting its own day', () => {
+  test('a different IP is unaffected by another caller exhausting its own day', async () => {
     jest.useFakeTimers();
     try {
       jest.setSystemTime(new Date('2026-11-07T12:00:00Z'));
       const noisy = '198.51.100.10';
       for (let minute = 0; minute < 6; minute += 1) {
-        for (let i = 0; i < 10; i += 1) checkRateLimit(noisy);
+        for (let i = 0; i < 10; i += 1) {
+          await checkChatRateLimit(noisy, CHAT_RATE_POLICY);
+        }
         jest.advanceTimersByTime(61_000);
       }
-      expect(checkRateLimit(noisy)).toBe('day');
-      expect(checkRateLimit('203.0.113.55')).toBe('ok');
+      expect(await checkChatRateLimit(noisy, CHAT_RATE_POLICY)).toBe('day');
+      expect(await checkChatRateLimit('203.0.113.55', CHAT_RATE_POLICY)).toBe(
+        'ok'
+      );
     } finally {
       jest.useRealTimers();
     }

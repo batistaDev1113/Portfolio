@@ -3,99 +3,18 @@ import {
   convertToModelMessages,
   wrapLanguageModel,
   type LanguageModelMiddleware,
-  type UIMessage,
 } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { systemPrompt } from '../../../lib/resumeContext';
 import { postOnlyMethodNotAllowed } from '../../../lib/method-not-allowed';
+import {
+  CHAT_RATE_POLICY,
+  checkChatRateLimit,
+} from '../../../lib/chat-rate-limit';
+import { validateChatPrompt } from '../../../lib/chat-validation';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
-
-// Simple in-memory rate limit (per-instance, resets on cold start).
-// For production, replace with Upstash Ratelimit.
-//
-// Two windows, because they defend different things. The per-minute cap stops
-// a burst; the per-day cap bounds what one IP can consume across the whole
-// reset period. The daily one matters because Groq's quota is per model and
-// per day: without it, a single visitor could burn the day's budget in a few
-// minutes and every real user after them gets a 429.
-//
-// This is best effort, not a guarantee. On Vercel each instance holds its own
-// map, so a caller routed across N instances gets roughly N times these limits,
-// and a cold start forgets everything. A shared counter (Upstash/KV) is the
-// only real fix and is deliberately not adopted here yet - see
-// docs/adr/0012-chat-provider-and-quota-abuse.md.
-const MINUTE_WINDOW_MS = 60_000;
-const MAX_PER_MINUTE = 10;
-const DAY_WINDOW_MS = 24 * 60 * 60_000;
-export const MAX_PER_DAY = 40;
-
-// Above this size, stale buckets are swept so the map cannot grow forever.
-const PRUNE_THRESHOLD = 5_000;
-
-type Bucket = {
-  minuteCount: number;
-  minuteTs: number;
-  dayCount: number;
-  dayTs: number;
-};
-
-const rateMap = new Map<string, Bucket>();
-
-export type RateLimitVerdict = 'ok' | 'minute' | 'day';
-
-function pruneStale(now: number): void {
-  for (const [key, bucket] of rateMap) {
-    if (now - bucket.dayTs > DAY_WINDOW_MS) rateMap.delete(key);
-  }
-}
-
-/**
- * Records a request against the caller's windows and reports which one, if
- * any, it just exceeded. Exported for tests; the route is the only caller.
- */
-export function checkRateLimit(ip: string): RateLimitVerdict {
-  const now = Date.now();
-
-  if (rateMap.size > PRUNE_THRESHOLD) pruneStale(now);
-
-  const bucket = rateMap.get(ip);
-
-  if (!bucket) {
-    rateMap.set(ip, {
-      minuteCount: 1,
-      minuteTs: now,
-      dayCount: 1,
-      dayTs: now,
-    });
-    return 'ok';
-  }
-
-  // Rolling-ish windows: each resets when its own period has elapsed.
-  if (now - bucket.minuteTs > MINUTE_WINDOW_MS) {
-    bucket.minuteCount = 1;
-    bucket.minuteTs = now;
-  } else {
-    bucket.minuteCount += 1;
-  }
-
-  if (now - bucket.dayTs > DAY_WINDOW_MS) {
-    bucket.dayCount = 1;
-    bucket.dayTs = now;
-  } else {
-    bucket.dayCount += 1;
-  }
-
-  if (bucket.dayCount > MAX_PER_DAY) return 'day';
-  if (bucket.minuteCount > MAX_PER_MINUTE) return 'minute';
-  return 'ok';
-}
-
-/** Test hook: forget all recorded requests. */
-export function __resetRateLimits(): void {
-  rateMap.clear();
-}
 
 // Inline chain-of-thought markers the small free models emit in plain text.
 // Everything from a marker until end-of-stream (or the matching close tag)
@@ -437,7 +356,7 @@ export async function POST(req: Request) {
   try {
     const ip =
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-    const verdict = checkRateLimit(ip);
+    const verdict = await checkChatRateLimit(ip, CHAT_RATE_POLICY);
     if (verdict !== 'ok') {
       return new Response(
         JSON.stringify({
@@ -464,24 +383,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const { messages }: { messages: UIMessage[] } = await req.json();
+    const { messages }: { messages: unknown } = await req.json();
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(JSON.stringify({ error: 'Missing messages' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-
-    // Last message validation - prevent empty prompt injection
-    const last = messages[messages.length - 1];
-    const lastText = last.parts
-      ?.filter((p) => p.type === 'text')
-      .map((p) => (p as { text: string }).text)
-      .join(' ')
-      .trim();
-    if (!lastText || lastText.length > 500) {
-      return new Response(JSON.stringify({ error: 'Invalid message length' }), {
+    const prompt = validateChatPrompt(messages);
+    if (!prompt.ok) {
+      const error =
+        prompt.error === 'missing'
+          ? 'Missing messages'
+          : prompt.error === 'role'
+            ? 'Invalid message role'
+            : 'Invalid message length';
+      return new Response(JSON.stringify({ error }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -493,7 +405,12 @@ export async function POST(req: Request) {
       headers: provider.extraHeaders,
     });
 
-    const modelMessages = await convertToModelMessages(messages);
+    // Only the validated final user message is sent. Earlier turns are never
+    // forwarded: they bypassed the 500-character cap, and prior assistant
+    // messages are the copy source for the small free models (they echo
+    // previous answers verbatim). The resume context in the system prompt
+    // carries all durable facts.
+    const trimmedMessages = await convertToModelMessages([prompt.message]);
 
     const selection = await selectChatModel(provider);
     if (!selection.ok) {
@@ -512,14 +429,6 @@ export async function POST(req: Request) {
     }
     const selectedModel = selection.model;
 
-    // Cross-talk defense: keep only the current user turn. Prior assistant
-    // messages are the copy source for the small free models (they echo
-    // previous answers verbatim), so they are never sent to the model.
-    // The resume context in the system prompt carries all durable facts.
-    const lastUserIndex = modelMessages.findLastIndex((m) => m.role === 'user');
-    const currentTurn =
-      lastUserIndex >= 0 ? modelMessages.slice(lastUserIndex) : modelMessages;
-    const trimmedMessages = currentTurn.filter((m) => m.role !== 'assistant');
     console.log(
       `Chat streaming - model:`,
       selectedModel,

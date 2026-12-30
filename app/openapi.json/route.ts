@@ -30,7 +30,7 @@ const openapi = {
                     type: 'array',
                     minItems: 1,
                     description:
-                      'Array of AI SDK UI messages. Each message typically includes role and parts (e.g. text parts). The last message must contain non-empty text up to 500 characters.',
+                      'Array of AI SDK UI messages. Each message typically includes role and parts (e.g. text parts). The last message must be a user message with non-empty text up to 500 characters; only that message is forwarded to the model.',
                     items: {
                       type: 'object',
                       properties: {
