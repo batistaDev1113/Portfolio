@@ -39,6 +39,47 @@
     ]
   },
   {
+    "id": 3,
+    "name": "AI Resume Chat",
+    "slug": "ai-resume-chat",
+    "description": "A generative-UI resume assistant that answers questions about Yunior's experience as live interface components, not walls of text. Answers stream from a resilient multi-provider model chain into cards, timelines and skill lists that use the site's own design tokens.",
+    "impact": "Streams answers as live UI components with multi-provider fallback",
+    "technologies": [
+      "Next.js",
+      "React",
+      "TypeScript",
+      "AI SDK",
+      "OpenUI Lang",
+      "Zod",
+      "Groq",
+      "OpenRouter",
+      "Upstash Redis",
+      "Tailwind CSS",
+      "Jest"
+    ],
+    "imageUrl": "/projects/ai-resume-chat-project.jpg",
+    "architectureMapUrl": "",
+    "architectureMapImage": "",
+    "githubLink": "https://github.com/batistaDev1113/Portfolio",
+    "liveDemoLink": "https://www.yuniorbatista.com/chat",
+    "problem": "A resume is a static document, so visitors arrive with specific questions - does he know this stack, what did he lead, would he fit this role - that a PDF cannot answer. A generic chatbot replies in prose that is hard to scan and looks bolted on, and free model tiers rate-limit exactly when a recruiter is trying it.",
+    "approach": "Added a dedicated /chat surface on the portfolio where an AI assistant answers from Yunior's resume and project data and renders each answer with OpenUI Lang as live components: skill cards, experience timelines, project cards and bullet lists. The browser renders with a custom library defined once in Zod, and the same definition generates the system prompt's component spec via lib/openui.spec.json. The API route streams answers through the Vercel AI SDK using the site's existing Groq and OpenRouter keys, with model probing, a short-lived selection cache and explicit 429 versus 503 responses. The existing floating text chat stays untouched on /api/chat.",
+    "keyDecisions": [
+      "A custom OpenUI library instead of @openuidev/react-ui: the off-the-shelf package pulls about 215 transitive packages (including a katex advisory) that this site's design system does not need, and the domain components mirror data/projects.json and portfolio.json so answers use the site's own vocabulary.",
+      "One component definition drives both sides: lib/openui.tsx defines the React renderers and Zod props, and npm run openui:spec generates lib/openui.spec.json for the server prompt, so the model and the browser cannot drift apart.",
+      "Reuse the existing Groq/OpenRouter keys rather than OpenUI Gateway: Gateway's free models still spend a plan call, and the trade-off - malformed OpenUI Lang renders partially instead of being auto-repaired - is handled by the renderer dropping only the unparseable piece.",
+      "Probe models strongest-first and cache the choice for 10 minutes; Groq meters quota per model so a 429 advances to the next candidate, while OpenRouter meters per account so a 429 there stops probing immediately.",
+      "Keep /api/chat-openui beside /api/chat rather than replacing the 320x220 popup: generated cards and timelines need width, and the text chatbot remains the low-cost fallback surface.",
+      "Validate the request boundary: the final message must be a user turn of at most 500 characters and only that turn is sent, with scoped Upstash rate limits (6/minute and 30/day for the generative UI, 10/minute and 40/day for text chat) shared across serverless instances; a Redis outage logs and fails open so the widget stays up."
+    ],
+    "outcome": "Visitors can open /chat and get structured, theme-aware answers rendered as interface components, streamed from a provider chain that keeps working when one free model runs out of quota. Prompt validation, provider selection, rate limits and the OpenUI route are covered by Jest tests alongside the rest of the site's CI gates.",
+    "improvements": [
+      "Add an end-to-end Playwright test that mocks the stream and asserts a generated OpenUI program renders its cards in /chat.",
+      "Record which model answered and why fallback happened in lightweight telemetry so quota pressure is visible before users hit a 429.",
+      "Let visitors jump from a generated project card to the matching case study on the site."
+    ]
+  },
+  {
     "id": 2,
     "name": "Kanban Board",
     "slug": "kanban-board",

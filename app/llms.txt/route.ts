@@ -26,6 +26,7 @@ const body = `# Yunior Batista
 ## Projects
 
 - [Portfolio case study](https://www.yuniorbatista.com/): This site — Next.js/React/TypeScript portfolio with performance, accessibility, and CI quality gates.
+- [AI Resume Chat](https://www.yuniorbatista.com/chat): Generative-UI resume assistant that renders answers as live OpenUI Lang components streamed through a Groq/OpenRouter fallback chain. Source: [github.com/batistaDev1113/Portfolio](https://github.com/batistaDev1113/Portfolio).
 - [Kanban Board](https://kanban.yuniorbatista.com/): Client-side drag-and-drop Kanban board built with React, TypeScript, Vite, Tailwind CSS and dnd-kit; board state lives in React state. Source: [github.com/batistaDev1113/kanban-board](https://github.com/batistaDev1113/kanban-board).
 
 ## Contact
