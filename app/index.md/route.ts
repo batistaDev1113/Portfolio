@@ -64,7 +64,7 @@ Expertise in frontend architecture, React, Next.js, TypeScript, Angular, Vue, co
 ### Kanban Board
 - **Stack:** React, TypeScript, Vite, Tailwind CSS, dnd-kit, Vercel
 - **Impact:** Client-side drag-and-drop Kanban board with column and task management (state resets on refresh)
-- **Live:** https://kanbanboardclone.vercel.app/
+- **Live:** https://kanban.yuniorbatista.com/
 - **Source:** https://github.com/batistaDev1113/kanban-board
 
 ## Education
