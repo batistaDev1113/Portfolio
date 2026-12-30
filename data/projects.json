@@ -42,14 +42,14 @@
     "id": 2,
     "name": "Kanban Board",
     "slug": "kanban-board",
-    "description": "Kanban Board is a drag-and-drop task manager where teams can create boards, add and reorder tasks by status, and authenticate to keep every change persisted.",
-    "impact": "Full-stack board - auth, persisted state, and drag-and-drop",
+    "description": "Kanban Board is a client-side drag-and-drop board built with React, TypeScript, Vite, Tailwind CSS and dnd-kit: columns and tasks can be added, renamed, deleted and dragged, with all state held in React state.",
+    "impact": "Client-side drag-and-drop board with column and task management",
     "technologies": [
       "React",
       "TypeScript",
+      "Vite",
       "Tailwind CSS",
-      "React DND",
-      "Node.js",
+      "dnd-kit",
       "Vercel"
     ],
     "imageUrl": "/projects/kanban-board-project.jpg",
@@ -57,18 +57,18 @@
     "architectureMapImage": "",
     "githubLink": "https://github.com/batistaDev1113/kanban-board",
     "liveDemoLink": "https://kanbanboardclone.vercel.app/",
-    "problem": "Kanban lists are the classic \"I'll write it on a sticky note\" workflow - but most clone tutorials ship a static board where tasks vanish on refresh and anything beyond the happy path is unauthenticated demo data.",
-    "approach": "Build the board as a real full-stack app: React + TypeScript on the front, a backend API with a database behind it, and authentication so each user's tasks survive reloads and logins. Drag-and-drop stays native through React DND so reordering feels immediate rather than simulated.",
+    "problem": "Kanban board tutorials usually stop at hard-coded columns with no editing and no drag interaction. The challenge is making both columns and tasks movable - with a drag preview, reordering and cross-column moves - without letting drag gestures fight with clicks for inline editing.",
+    "approach": "Built the board as a Vite + React + TypeScript single-page app with Tailwind CSS. Columns and tasks are two arrays in React state (columns, tasks) managed inside KanbanBoard; @dnd-kit/core and @dnd-kit/sortable handle sorting within a column, moving tasks across columns, and reordering columns themselves.",
     "keyDecisions": [
-      "React DND powers the drag interactions - chosen over a CSS-only hack because task movement needs a real drag preview and accessible drop targets.",
-      "A backend API + database (rather than localStorage) so boards persist across sessions and devices, gated behind auth.",
-      "Tailwind for consistent component styling so the UI stays a design-system rather than one-off classes."
+      "dnd-kit (core + sortable) instead of native HTML5 drag events because cross-column task moves and column snapping need collision detection, a live DragOverlay preview and deterministic ordering.",
+      "A PointerSensor with a 10 px activation distance so a click still selects or opens inline editing for a task instead of starting a drag.",
+      "Columns and tasks live entirely in React state with no persistence layer: the demo has no backend or auth, loads instantly, and a refresh starts a fresh board."
     ],
-    "outcome": "A working product, not a demo: users authenticate, then add, drag, reorder, and delete tasks across board columns with state that persists server-side on every refresh.",
+    "outcome": "A working client-side board: add, rename, delete and drag-reorder columns; add, edit, delete and drag tasks within and across columns; a live drag overlay follows the pointer while the original slot stays visible.",
     "improvements": [
-      "Replace the full-page reloads implied by task actions with optimistic updates so saves feel instant.",
-      "Add keyboard-first reordering (arrow keys + screen-reader announcements) so the board meets WCAG 2.1 AA, matching the through-UI experience.",
-      "Add jest/Playwright coverage for board state transitions before shipping to more users."
+      "Persist boards across sessions - a localStorage adapter first, or a backend API with auth if the project grows into a real product.",
+      "Add keyboard-accessible reordering (arrow keys + screen-reader announcements) so the board meets WCAG 2.1 AA without a pointer.",
+      "Add Jest and Playwright coverage for board state transitions: add, move, reorder and delete."
     ]
   }
 ]

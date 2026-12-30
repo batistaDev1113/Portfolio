@@ -44,7 +44,7 @@ Professional Experience:
 
 Projects:
 - Portfolio (portfolio): Next.js, React, TypeScript, Tailwind CSS, Playwright, Jest, Vercel. Lighthouse desktop: Performance 100, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100; mobile: Performance 99, Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100. Pure-CSS motion (removed framer-motion ~60KB), Tailwind v4 @theme tokens, next/image AVIF/WebP, CI gates. Live: yuniorbatista.com
-- Kanban Board (kanban-board): React, TS, Tailwind, React DND, Node.js, Vercel. Full-stack drag-and-drop task manager with auth + persisted DB state, not localStorage. Live: kanbanboardclone.vercel.app
+- Kanban Board (kanban-board): React, TS, Vite, Tailwind CSS, dnd-kit, Vercel. Client-side drag-and-drop board (columns and tasks can be added, edited, deleted and reordered; state is in React state with no backend or persistence). Live: kanbanboardclone.vercel.app
 
 Education: BS Computer Science, Florida State University, Tallahassee, FL
 `.trim();

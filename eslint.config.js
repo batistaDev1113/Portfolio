@@ -22,6 +22,7 @@ module.exports = [
       'out/',
       'coverage/',
       '.vercel/',
+      'public/floorplan/',
       '__tests__/coverage/',
       '__tests__/e2e/',
       '.jest/',
