@@ -56,7 +56,7 @@
     "architectureMapUrl": "",
     "architectureMapImage": "",
     "githubLink": "https://github.com/batistaDev1113/kanban-board",
-    "liveDemoLink": "https://kanbanboardclone.vercel.app/",
+    "liveDemoLink": "https://kanban.yuniorbatista.com/",
     "problem": "Kanban board tutorials usually stop at hard-coded columns with no editing and no drag interaction. The challenge is making both columns and tasks movable - with a drag preview, reordering and cross-column moves - without letting drag gestures fight with clicks for inline editing.",
     "approach": "Built the board as a Vite + React + TypeScript single-page app with Tailwind CSS. Columns and tasks are two arrays in React state (columns, tasks) managed inside KanbanBoard; @dnd-kit/core and @dnd-kit/sortable handle sorting within a column, moving tasks across columns, and reordering columns themselves.",
     "keyDecisions": [
