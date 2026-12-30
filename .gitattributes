@@ -28,3 +28,8 @@
 # to apply globally: any future *.bat addition will keep working on
 # Windows machines without further config.
 *.bat   text eol=crlf
+
+# Linguist -- exclude the vendored floorplan demo (prebuilt HTML + ELK
+# bundle) from GitHub language statistics so the primary language reflects
+# the application source (TypeScript) instead of static assets.
+public/floorplan/** linguist-vendored
